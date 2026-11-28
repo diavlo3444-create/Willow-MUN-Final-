@@ -39,7 +39,7 @@ const NAV_ICONS: Record<string, typeof LayoutDashboard> = {
   workspace: FolderKanban, shifts: Clock, deployment: MapPin, attendance: ScanLine,
   qr: QrCode, scanner: ScanLine, history: History, 'website-editor': Globe, pages: LayoutDashboard, sections: Layers,
   media: ImageIcon, navigation: ExternalLink, seo: Search, versions: History,
-  email: Mail, emails: Mail, 'custom-sending': Send, messages: Inbox, notifications: Activity, registration: ClipboardList,
+  email: Mail, emails: Mail, 'custom-sending': Send, 'custom-sending-1st-fail': Send, messages: Inbox, notifications: Activity, registration: ClipboardList,
   logs: Activity, settings: Settings, monitoring: Server,
   admins: Shield, heads: UserCog, 'account-management': UserCog, roles: KeyRound, 'permission-defs': Lock,
   testing: FlaskConical, spoof: ShieldAlert, 'eb-accounts': Users, 'eb-signup-link': Link2,
