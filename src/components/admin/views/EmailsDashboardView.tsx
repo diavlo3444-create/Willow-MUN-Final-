@@ -54,6 +54,7 @@ import type {
   EmailHistoryRecord,
   EmailQueueItem,
   EmailTemplateRecord,
+  EmailTemplateKey,
   FailedEmailRecord,
   ManualEmailConfirmationRecord,
 } from './emails/types';
@@ -347,7 +348,7 @@ export function EmailsDashboardView({
       setTemplates((prev) => {
         const next = { ...prev };
         loadedTemplates.forEach((item) => {
-          if (item.key === 'accepted' || item.key === 'rejected') {
+          if (item.key === 'accepted' || item.key === 'rejected' || item.key === 'announcement') {
             next[item.key] = item;
           }
         });
@@ -1131,7 +1132,7 @@ export function EmailsDashboardView({
     [failedByKey, manualOpenedMap, openFailedInGmail, templates],
   );
 
-  const saveTemplate = async (key: EmailDecisionType, subject: string, body: string) => {
+  const saveTemplate = async (key: EmailTemplateKey, subject: string, body: string) => {
     if (!canDispatch) return;
     try {
       const { data: resData, error } = await supabase.functions.invoke(
@@ -1162,7 +1163,7 @@ export function EmailsDashboardView({
     }
   };
 
-  const resetTemplate = (key: EmailDecisionType) =>
+  const resetTemplate = (key: EmailTemplateKey) =>
     void saveTemplate(
       key,
       DEFAULT_EMAIL_TEMPLATES[key].subject,
@@ -1173,8 +1174,8 @@ export function EmailsDashboardView({
     if (!canDispatch || sending || rawApplicants.length === 0) return;
     const confirmed = window.confirm(`Send the Willow MUN announcement individually to all ${rawApplicants.length} applicants? This will send real emails.`);
     if (!confirmed) return;
-    const subject = 'Important Announcement Regarding Willow MUN Applications';
-    const body = 'Dear {{applicant_name}},\n\nWe regret to inform you that the IT team has officially stepped away from Willow MUN due to ongoing issues and serious concerns regarding the conference’s management and lack of professionalism.\n\nThe decision was not made lightly. However, the circumstances surrounding the conference have made it increasingly difficult for the IT team to continue working under the current conditions. We believe that a professional and respectful working environment is essential for any successful conference, and unfortunately, we no longer feel that these standards are being upheld.\n\nAs a result of this departure, all previous applications have been reset. Any applications submitted before this announcement will no longer be considered part of the active application process.\n\nWe sincerely apologize to all applicants who dedicated their time and effort to applying. You should not have to bear the consequences of internal issues that are beyond your control.\n\nThank you for your understanding.\n\nFormer Willow MUN IT Team';
+    const subject = templates.announcement.subject;
+    const body = templates.announcement.body;
     setSending(true);
     setProgress({ done: 0, total: rawApplicants.length });
     let sentCount = 0;
