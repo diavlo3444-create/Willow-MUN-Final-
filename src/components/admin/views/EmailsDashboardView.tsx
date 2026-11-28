@@ -1186,10 +1186,48 @@ export function EmailsDashboardView({
         const { data: result, error } = await supabase.functions.invoke('willow-applicant-announcement', {
           body: { application_id: applicant.id, subject, body_text: body },
         });
-        if (error || result?.error || result?.success !== true) failedCount += 1;
-        else sentCount += 1;
-      } catch {
+
+        if (error || result?.error || result?.success !== true) {
+          failedCount += 1;
+          const reason = sanitizeEmailError(
+            error || result?.error
+              ? await extractEdgeInvokeError(error, result)
+              : 'The announcement service did not confirm delivery.',
+          );
+          recordFailedAttempt({
+            applicantId: applicant.id,
+            recipientName: applicant.applicantName,
+            recipientEmail: applicant.email,
+            department: applicant.department,
+            appliedPosition: applicant.appliedPosition,
+            emailType: 'announcement',
+            subject,
+            bodyText: body.replace(/\{\{\s*(applicant_name|name)\s*\}\}/gi, applicant.applicantName),
+            errorDetails: reason,
+          });
+        } else {
+          sentCount += 1;
+          setLocalFailures((previous) =>
+            removeLocalFailedEmails([
+              buildFailedEmailKey(applicant.id, applicant.email, 'announcement'),
+            ]),
+          );
+        }
+      } catch (e) {
         failedCount += 1;
+        recordFailedAttempt({
+          applicantId: applicant.id,
+          recipientName: applicant.applicantName,
+          recipientEmail: applicant.email,
+          department: applicant.department,
+          appliedPosition: applicant.appliedPosition,
+          emailType: 'announcement',
+          subject,
+          bodyText: body.replace(/\{\{\s*(applicant_name|name)\s*\}\}/gi, applicant.applicantName),
+          errorDetails: sanitizeEmailError(
+            e instanceof Error ? e.message : 'Network error while sending announcement.',
+          ),
+        });
       }
       setProgress({ done: i + 1, total: recipients.length });
       // Send gradually to avoid burst traffic and provider throttling.
