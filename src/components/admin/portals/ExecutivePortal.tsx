@@ -212,6 +212,10 @@ const SECTION_META: Record<string, { title: string; subtitle: string }> = {
     title: 'Email Center',
     subtitle: 'Compose and dispatch templated individual or bulk applicant communications.',
   },
+  'custom-sending': {
+    title: 'Custom Sending',
+    subtitle: 'Select applicants, write a custom message, and open it in Gmail to send manually.',
+  },
   notifications: {
     title: 'Notifications Center',
     subtitle: 'System notices, alerts, and incoming inquiries.',
@@ -329,6 +333,7 @@ export function ExecutivePortal({ portal, pathname, onNavigate }: ExecutivePorta
     'faqs',
     'settings',
     'emails',
+    'custom-sending',
     'account-management',
     'admins',
     'eb-accounts',
@@ -608,8 +613,12 @@ export function ExecutivePortal({ portal, pathname, onNavigate }: ExecutivePorta
         ) : (
           renderDenied('Email management is restricted to Admin and HR accounts.')
         )
-      ) : section === 'email' ? (
-        <EmailManagementView preselectedApplicationIds={preselectedEmailIds} />
+      ) : section === 'email' || section === 'custom-sending' ? (
+        canAccessEmailsDashboard(currentUser) ? (
+          <EmailManagementView preselectedApplicationIds={preselectedEmailIds} />
+        ) : (
+          renderDenied('Custom Sending is restricted to Admin and HR accounts.')
+        )
       ) : section === 'notifications' ? (
         <NotificationsCenterView />
       ) : section === 'registration' ? (
