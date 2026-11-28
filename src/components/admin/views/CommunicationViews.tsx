@@ -122,27 +122,18 @@ export function EmailManagementView({
 
   return (
     <div className="space-y-6">
-      {/* Relay Connection Strip */}
+      {/* Manual Gmail handoff status */}
       <div className="wm-surface-panel px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2.5">
           <Mail className="h-4 w-4 text-[color:var(--wm-accent)]" aria-hidden="true" />
           <span>
-            <strong className="text-[color:var(--wm-ink)]">{data.emailConnection.provider}</strong>{' '}
-            <span className="text-[color:var(--wm-ink-muted)]">· Sender:</span>{' '}
-            <span className="font-mono text-[color:var(--wm-accent)]">
-              {data.emailConnection.senderAddress}
-            </span>
+            <strong className="text-[color:var(--wm-ink)]">Gmail Compose</strong>{' '}
+            <span className="text-[color:var(--wm-ink-muted)]">· Emails open as drafts for you to send manually.</span>
           </span>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="rounded border border-emerald-400/35 bg-emerald-500/[0.1] px-2 py-0.5 text-[11px] font-medium text-emerald-200">
-            Connected
-          </span>
-          <span className="font-mono text-[11px] text-[color:var(--wm-ink-secondary)] tabular-nums">
-            Daily Quota: {data.emailConnection.dailyQuotaUsed}/
-            {data.emailConnection.dailyQuotaLimit}
-          </span>
-        </div>
+        <span className="rounded border border-emerald-400/35 bg-emerald-500/[0.1] px-2 py-0.5 text-[11px] font-medium text-emerald-200">
+          Manual sending
+        </span>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
