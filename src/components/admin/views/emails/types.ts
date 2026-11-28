@@ -1,4 +1,4 @@
-export type EmailDecisionType = 'accepted' | 'rejected';
+export type EmailDecisionType = 'accepted' | 'rejected' | 'announcement';
 export type EmailTemplateKey = EmailDecisionType | 'announcement';
 
 export type ApplicantDecisionStatus = 'pending' | 'accepted' | 'rejected';
