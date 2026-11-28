@@ -320,8 +320,9 @@ function AdminRouter({ pathname, navigate }: { pathname: string; navigate: (path
 }
 
 function PublicClosureWrapper() {
-  const { closure, ready } = useSiteClosure();
-  if (!ready) return <div className="min-h-screen bg-[#101408]" />;
+  const { closure } = useSiteClosure();
+  // Render the public site immediately; never block the homepage on a
+  // background Supabase closure-status request.
   if (closure.is_closed) return <MaintenanceScreen message={closure.closure_message} />;
   return <PublicWebsite />;
 }
