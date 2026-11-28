@@ -17,9 +17,11 @@ import { StatusBadge } from '../StatusBadge';
 export function EmailManagementView({
   preselectedApplicationIds = [],
   customSending = false,
+  firstFailOnly = false,
 }: {
   preselectedApplicationIds?: string[];
   customSending?: boolean;
+  firstFailOnly?: boolean;
 }) {
   const { data, currentUser, saveEmailTemplate } = useAdminStore();
   const [liveApplications, setLiveApplications] = useState(data.applications);
@@ -105,18 +107,33 @@ export function EmailManagementView({
     [data.departments],
   );
 
+  const firstFailApplications = useMemo(() => {
+    const sorted = [...liveApplications].sort(
+      (a, b) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime(),
+    );
+    const seenEmails = new Set<string>();
+    return sorted.filter((application) => {
+      const email = application.email?.trim().toLowerCase();
+      if (!email) return false;
+      if (seenEmails.has(email)) return true;
+      seenEmails.add(email);
+      return false;
+    });
+  }, [liveApplications]);
+
+  const recipientPool = firstFailOnly ? firstFailApplications : liveApplications;
   const filteredRecipients = useMemo(
     () =>
-      liveApplications.filter(
+      recipientPool.filter(
         (a) => statusFilter === 'all' || a.status === statusFilter,
       ),
-    [liveApplications, statusFilter],
+    [recipientPool, statusFilter],
   );
 
   const previewApp =
-    liveApplications.find((a) => a.id === selectedAppIds[0]) ??
+    recipientPool.find((a) => a.id === selectedAppIds[0]) ??
     filteredRecipients[0] ??
-    liveApplications[0];
+    recipientPool[0];
 
   const handleSaveTemplate = () => {
     if (!activeTemplate) return;
@@ -131,8 +148,11 @@ export function EmailManagementView({
 
   const handleSend = (e: FormEvent) => {
     e.preventDefault();
-    const recipients = liveApplications.filter(
+    const selectedRecipients = recipientPool.filter(
       (application) => selectedAppIds.includes(application.id) && application.email?.trim(),
+    );
+    const recipients = Array.from(
+      new Map(selectedRecipients.map((application) => [application.email.trim().toLowerCase(), application])).values(),
     );
     if (recipients.length === 0) return;
 
@@ -190,7 +210,7 @@ export function EmailManagementView({
         {/* Recipient Roster Panel */}
         <section className="xl:col-span-5 wm-surface-panel overflow-hidden">
           <div className="px-5 py-3.5 border-b border-[color:var(--wm-hairline)] bg-[color:var(--wm-inset)] flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-[color:var(--wm-ink)]">Select Recipients</h2>
+            <div><h2 className="text-sm font-semibold text-[color:var(--wm-ink)]">Select Recipients</h2>{firstFailOnly && <p className="mt-1 text-[10px] text-amber-200">37 additional application records · 36 distinct email addresses</p>}</div>
             <select
               aria-label="Filter recipients by status"
               value={statusFilter}
@@ -229,6 +249,7 @@ export function EmailManagementView({
             </div>
           </div>
 
+          {firstFailOnly && <p className="px-5 py-3 text-[11px] leading-relaxed text-amber-100/80 border-b border-[color:var(--wm-hairline)]">These are additional application records that reuse email addresses already present in the 172-address recipient list. Gmail recipients are deduplicated, so each email address is included only once in a draft.</p>}
           <div className="max-h-80 overflow-y-auto divide-y divide-[color:var(--wm-hairline)]">
             {applicationsLoading ? (
               <p className="px-5 py-6 text-xs text-[color:var(--wm-ink-muted)]">Loading applicants from the database…</p>
