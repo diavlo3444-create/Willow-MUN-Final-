@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useAdminStore } from '../../context/AdminStoreContext';
 import type { PortalKey } from '../../types/admin';
-import { getActorRoleDisplayLabel, getNavigationGroups } from '../../utils/adminPermissions';
+import { canManageAccountsOrRoles, getActorRoleDisplayLabel, getNavigationGroups } from '../../utils/adminPermissions';
 import { MyQrModal } from './MyQrModal';
 
 interface AdminShellProps {
@@ -150,6 +150,26 @@ export function AdminShell({
           </div>
         </div>
       ))}
+      {portal === 'super_admin' && canManageAccountsOrRoles(currentUser) ? (
+        <div className="mb-5">
+          <p className="mb-1.5 px-2.5 text-[9px] font-mono uppercase tracking-[0.2em] text-[color:var(--wm-ink-muted)]">System</p>
+          <button
+            type="button"
+            onClick={() => navigate('/super-admin/site-closure')}
+            aria-current={activeNavId === 'site-closure' ? 'page' : undefined}
+            className={[
+              'group relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[12.5px] transition-colors duration-150',
+              activeNavId === 'site-closure'
+                ? 'bg-[#2d6a4f]/28 font-medium text-[color:var(--wm-ink)]'
+                : 'text-[color:var(--wm-ink-secondary)] hover:bg-[#132c21]/70 hover:text-[color:var(--wm-ink)]',
+            ].join(' ')}
+          >
+            {activeNavId === 'site-closure' && <span className="absolute inset-y-1.5 left-0 w-[2.5px] rounded-full bg-[color:var(--wm-accent)]" aria-hidden="true" />}
+            <ToggleRight className={'h-[15px] w-[15px] shrink-0 ' + (activeNavId === 'site-closure' ? 'text-[color:var(--wm-focal)]' : 'text-[color:var(--wm-ink-muted)] group-hover:text-[color:var(--wm-focal)]')} aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">Site Closure</span>
+          </button>
+        </div>
+      ) : null}
     </>
   );
 
