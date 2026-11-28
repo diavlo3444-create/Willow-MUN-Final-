@@ -12,6 +12,7 @@ import {
   isHrActor,
 } from '../../../utils/adminPermissions';
 import { AdminShell } from '../AdminShell';
+import { SiteClosureControl } from './SiteClosureControl';
 import { PortalAuthView } from '../PortalAuthView';
 import { AccountManagementView } from '../views/AccountManagementView';
 import { HeadAccountsView } from '../views/HeadAccountsView';
@@ -437,6 +438,7 @@ export function ExecutivePortal({ portal, pathname, onNavigate }: ExecutivePorta
       globalSearch={searchableSection ? globalSearch : undefined}
       onGlobalSearchChange={searchableSection ? setGlobalSearch : undefined}
     >
+      {isSuperAdmin && section === 'dashboard' ? <SiteClosureControl /> : null}
       {unsupportedPortalSection ? (
         renderDenied('This section is not part of the Willow MUN management portal.')
       ) : attemptedForbiddenSuperRoute ? (
