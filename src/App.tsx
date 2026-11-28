@@ -227,7 +227,8 @@ function AdminRouter({ pathname, navigate }: { pathname: string; navigate: (path
     );
   }
 
-  if (closure.is_closed && currentUser?.role !== 'super_admin') return <MaintenanceScreen message={closure.closure_message} />;
+  // Keep Admin login reachable during closure so the Super Admin can authenticate and reopen the site.
+  if (closure.is_closed && currentUser?.role !== 'super_admin' && loginPortal !== 'admin') return <MaintenanceScreen message={closure.closure_message} />;
   if (requestedPortal && !currentUser) {
     const portalForLogin: PortalKey = requestedPortal === 'department_head' ? 'department_head' : requestedPortal;
     return <PortalAuthView portal={portalForLogin} onNavigate={navigate} />;
@@ -312,7 +313,7 @@ function AdminRouter({ pathname, navigate }: { pathname: string; navigate: (path
       ) : isEbSignup ? (
         <ExecutiveBoardSignupView onNavigate={navigate} />
       ) : (
-        <PortalAuthView portal={loginPortal} onNavigate={navigate} />
+        <PortalAuthView portal={loginPortal} onNavigate={navigate} superAdminOnly={closure.is_closed && loginPortal === 'admin'} />
       )}
       <ToastViewport />
     </PortalErrorBoundary>
