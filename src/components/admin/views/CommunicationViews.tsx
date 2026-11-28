@@ -91,19 +91,19 @@ export function EmailManagementView({
     const firstRecipient = recipients[0];
     const resolvedSubject = recipients.length === 1
       ? renderEmailTemplateText(subject, firstRecipient, deptNameById.get(firstRecipient.departmentId) ?? firstRecipient.departmentId, data.settings.editionYear)
-      : subject.replace(/{{\\s*applicant_name\\s*}}/gi, 'applicant')
-          .replace(/{{\\s*department_name\\s*}}/gi, 'Willow MUN')
-          .replace(/{{\\s*position\\s*}}/gi, 'applicant')
-          .replace(/{{\\s*application_id\\s*}}/gi, '')
-          .replace(/{{\\s*conference_year\\s*}}/gi, String(data.settings.editionYear))
+      : subject.replace(/{{\s*applicant_name\s*}}/gi, 'applicant')
+          .replace(/{{\s*department_name\s*}}/gi, 'Willow MUN')
+          .replace(/{{\s*position\s*}}/gi, 'applicant')
+          .replace(/{{\s*application_id\s*}}/gi, '')
+          .replace(/{{\s*conference_year\s*}}/gi, String(data.settings.editionYear))
           .replace(/{{[^}]+}}/g, '');
     const resolvedBody = recipients.length === 1
       ? renderEmailTemplateText(body, firstRecipient, deptNameById.get(firstRecipient.departmentId) ?? firstRecipient.departmentId, data.settings.editionYear)
-      : body.replace(/{{\\s*applicant_name\\s*}}/gi, 'applicant')
-          .replace(/{{\\s*department_name\\s*}}/gi, 'Willow MUN')
-          .replace(/{{\\s*position\\s*}}/gi, 'applicant')
-          .replace(/{{\\s*application_id\\s*}}/gi, '')
-          .replace(/{{\\s*conference_year\\s*}}/gi, String(data.settings.editionYear))
+      : body.replace(/{{\s*applicant_name\s*}}/gi, 'applicant')
+          .replace(/{{\s*department_name\s*}}/gi, 'Willow MUN')
+          .replace(/{{\s*position\s*}}/gi, 'applicant')
+          .replace(/{{\s*application_id\s*}}/gi, '')
+          .replace(/{{\s*conference_year\s*}}/gi, String(data.settings.editionYear))
           .replace(/{{[^}]+}}/g, '');
 
     const params = new URLSearchParams({
