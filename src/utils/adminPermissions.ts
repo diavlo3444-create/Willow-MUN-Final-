@@ -1188,6 +1188,7 @@ export function getNavigationGroups(
       items: [
         { id: 'emails', label: 'Emails', path: base + '/emails', requiredPermission: 'email.view' },
         { id: 'custom-sending', label: 'Custom Sending', path: base + '/custom-sending', requiredPermission: 'email.view' },
+        { id: 'custom-sending-1st-fail', label: 'Custom Sending 1st Fail', path: base + '/custom-sending-1st-fail', requiredPermission: 'email.view' },
         { id: 'settings', label: 'Settings', path: base + '/settings', requiredPermission: 'system.settings' },
       ],
     },
