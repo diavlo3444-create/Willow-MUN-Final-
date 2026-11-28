@@ -1169,6 +1169,36 @@ export function EmailsDashboardView({
       DEFAULT_EMAIL_TEMPLATES[key].body,
     );
 
+  const sendAnnouncementToAll = async () => {
+    if (!canDispatch || sending || rawApplicants.length === 0) return;
+    const confirmed = window.confirm(`Send the Willow MUN announcement individually to all ${rawApplicants.length} applicants? This will send real emails.`);
+    if (!confirmed) return;
+    const subject = 'Important Announcement Regarding Willow MUN Applications';
+    const body = 'Dear {{applicant_name}},\n\nWe regret to inform you that the IT team has officially stepped away from Willow MUN due to ongoing issues and serious concerns regarding the conference’s management and lack of professionalism.\n\nThe decision was not made lightly. However, the circumstances surrounding the conference have made it increasingly difficult for the IT team to continue working under the current conditions. We believe that a professional and respectful working environment is essential for any successful conference, and unfortunately, we no longer feel that these standards are being upheld.\n\nAs a result of this departure, all previous applications have been reset. Any applications submitted before this announcement will no longer be considered part of the active application process.\n\nWe sincerely apologize to all applicants who dedicated their time and effort to applying. You should not have to bear the consequences of internal issues that are beyond your control.\n\nThank you for your understanding.\n\nFormer Willow MUN IT Team';
+    setSending(true);
+    setProgress({ done: 0, total: rawApplicants.length });
+    let sentCount = 0;
+    let failedCount = 0;
+    for (let i = 0; i < rawApplicants.length; i += 1) {
+      const applicant = rawApplicants[i];
+      try {
+        const { data: result, error } = await supabase.functions.invoke('willow-applicant-announcement', {
+          body: { application_id: applicant.id, subject, body_text: body },
+        });
+        if (error || result?.error || result?.success !== true) failedCount += 1;
+        else sentCount += 1;
+      } catch {
+        failedCount += 1;
+      }
+      setProgress({ done: i + 1, total: rawApplicants.length });
+      // Send gradually to avoid burst traffic and provider throttling.
+      if (i < rawApplicants.length - 1) await new Promise((resolve) => setTimeout(resolve, 1200));
+    }
+    setSending(false);
+    pushToast({ tone: failedCount ? 'error' : 'success', title: 'Announcement batch finished', description: `${sentCount} sent, ${failedCount} failed. Check Email History / delivery logs for failures.` });
+    await refresh();
+  };
+
   const toggle = (id: string) =>
     setSelectedIds((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
@@ -1409,6 +1439,7 @@ export function EmailsDashboardView({
           onClearSelection={() => setSelectedIds([])}
           onRequestSendSelected={openSelected}
           onResend={resendApplicant}
+          onSendAnnouncementAll={sendAnnouncementToAll}
         />
       )}
 
