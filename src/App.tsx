@@ -321,10 +321,21 @@ function AdminRouter({ pathname, navigate }: { pathname: string; navigate: (path
 }
 
 function PublicClosureWrapper() {
-  const { closure } = useSiteClosure();
-  // Render the public site immediately; never block the homepage on a
-  // background Supabase closure-status request.
-  if (closure.is_closed) return <MaintenanceScreen message={closure.closure_message} />;
+  const { closure, ready } = useSiteClosure();
+
+  // Do not mount the public homepage until the closure status is known.
+  // This prevents the green homepage/intro from flashing before the shutdown screen.
+  if (!ready || closure.is_closed) {
+    return (
+      <MaintenanceScreen
+        message={
+          closure.closure_message ||
+          'Willow MUN is temporarily unavailable. Please check back later.'
+        }
+      />
+    );
+  }
+
   return <PublicWebsite />;
 }
 
