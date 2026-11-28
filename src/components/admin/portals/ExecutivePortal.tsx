@@ -615,7 +615,7 @@ export function ExecutivePortal({ portal, pathname, onNavigate }: ExecutivePorta
         )
       ) : section === 'email' || section === 'custom-sending' ? (
         canAccessEmailsDashboard(currentUser) ? (
-          <EmailManagementView preselectedApplicationIds={preselectedEmailIds} />
+          <EmailManagementView preselectedApplicationIds={preselectedEmailIds} customSending={section === 'custom-sending'} />
         ) : (
           renderDenied('Custom Sending is restricted to Admin and HR accounts.')
         )
