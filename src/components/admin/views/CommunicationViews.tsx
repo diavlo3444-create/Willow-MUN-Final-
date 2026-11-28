@@ -11,6 +11,7 @@ import { useAdminStore } from '../../../context/AdminStoreContext';
 import type { EmailTemplate } from '../../../types/admin';
 import { hasPermission } from '../../../utils/adminPermissions';
 import { renderEmailTemplateText } from '../../../utils/emailTemplates';
+import { fetchScopedApplicationsForActor } from '../../../services/liveBackendService';
 import { StatusBadge } from '../StatusBadge';
 
 export function EmailManagementView({
@@ -21,6 +22,35 @@ export function EmailManagementView({
   customSending?: boolean;
 }) {
   const { data, currentUser, saveEmailTemplate } = useAdminStore();
+  const [liveApplications, setLiveApplications] = useState(data.applications);
+  const [applicationsLoading, setApplicationsLoading] = useState(customSending);
+  const [applicationsLoadError, setApplicationsLoadError] = useState('');
+
+  useEffect(() => {
+    if (!customSending || !currentUser) {
+      setLiveApplications(data.applications);
+      setApplicationsLoading(false);
+      return;
+    }
+    let active = true;
+    setApplicationsLoading(true);
+    setApplicationsLoadError('');
+    fetchScopedApplicationsForActor(currentUser, data.departments)
+      .then((result) => {
+        if (!active) return;
+        setLiveApplications(result.applications);
+        setApplicationsLoadError(result.error ?? '');
+      })
+      .catch((error) => {
+        if (!active) return;
+        setApplicationsLoadError(error instanceof Error ? error.message : 'Could not load applicants.');
+      })
+      .finally(() => {
+        if (active) setApplicationsLoading(false);
+      });
+    return () => { active = false; };
+  }, [customSending, currentUser, data.departments, data.applications]);
+
 
   const announcementTemplate = data.emailTemplates.find(
     (template) => template.type === 'announcement' || /announcement/i.test(template.name),
@@ -77,16 +107,16 @@ export function EmailManagementView({
 
   const filteredRecipients = useMemo(
     () =>
-      data.applications.filter(
+      liveApplications.filter(
         (a) => statusFilter === 'all' || a.status === statusFilter,
       ),
-    [data.applications, statusFilter],
+    [liveApplications, statusFilter],
   );
 
   const previewApp =
-    data.applications.find((a) => a.id === selectedAppIds[0]) ??
+    liveApplications.find((a) => a.id === selectedAppIds[0]) ??
     filteredRecipients[0] ??
-    data.applications[0];
+    liveApplications[0];
 
   const handleSaveTemplate = () => {
     if (!activeTemplate) return;
@@ -101,7 +131,7 @@ export function EmailManagementView({
 
   const handleSend = (e: FormEvent) => {
     e.preventDefault();
-    const recipients = data.applications.filter(
+    const recipients = liveApplications.filter(
       (application) => selectedAppIds.includes(application.id) && application.email?.trim(),
     );
     if (recipients.length === 0) return;
@@ -200,43 +230,47 @@ export function EmailManagementView({
           </div>
 
           <div className="max-h-80 overflow-y-auto divide-y divide-[color:var(--wm-hairline)]">
-            {filteredRecipients.map((app) => {
-              const checked = selectedAppIds.includes(app.id);
-              return (
-                <label
-                  key={app.id}
-                  className="flex items-center justify-between gap-2.5 px-5 py-3 text-xs hover:bg-[#ede6ca]/[0.03] cursor-pointer"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => {
-                        if (!canBulk && !checked && selectedAppIds.length >= 1) {
-                          setSelectedAppIds([app.id]);
-                          return;
-                        }
-                        setSelectedAppIds((prev) =>
-                          prev.includes(app.id)
-                            ? prev.filter((id) => id !== app.id)
-                            : [...prev, app.id],
-                        );
-                      }}
-                      className="h-4 w-4 accent-[#a9b47e]"
-                    />
-                    <div className="min-w-0">
-                      <p className="font-medium text-[color:var(--wm-ink)] truncate">
-                        {app.applicantName}
-                      </p>
-                      <p className="text-[11px] text-[color:var(--wm-ink-muted)] truncate">
-                        {app.email}
-                      </p>
+            {applicationsLoading ? (
+              <p className="px-5 py-6 text-xs text-[color:var(--wm-ink-muted)]">Loading applicants from the database…</p>
+            ) : applicationsLoadError && liveApplications.length === 0 ? (
+              <p role="alert" className="px-5 py-6 text-xs text-rose-300">{applicationsLoadError}</p>
+            ) : filteredRecipients.length === 0 ? (
+              <p className="px-5 py-6 text-xs text-[color:var(--wm-ink-muted)]">No applicants were returned. {applicationsLoadError}</p>
+            ) : (
+              filteredRecipients.map((app) => {
+                const checked = selectedAppIds.includes(app.id);
+                return (
+                  <label
+                    key={app.id}
+                    className="flex items-center justify-between gap-2.5 px-5 py-3 text-xs hover:bg-[#ede6ca]/[0.03] cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => {
+                          if (!canBulk && !checked && selectedAppIds.length >= 1) {
+                            setSelectedAppIds([app.id]);
+                            return;
+                          }
+                          setSelectedAppIds((prev) =>
+                            prev.includes(app.id)
+                              ? prev.filter((id) => id !== app.id)
+                              : [...prev, app.id],
+                          );
+                        }}
+                        className="h-4 w-4 accent-[#a9b47e]"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-medium text-[color:var(--wm-ink)] truncate">{app.applicantName}</p>
+                        <p className="text-[11px] text-[color:var(--wm-ink-muted)] truncate">{app.email}</p>
+                      </div>
                     </div>
-                  </div>
-                  <StatusBadge status={app.status} />
-                </label>
-              );
-            })}
+                    <StatusBadge status={app.status} />
+                  </label>
+                );
+              })
+            )}
           </div>
         </section>
 
