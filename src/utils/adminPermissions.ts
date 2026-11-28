@@ -1187,6 +1187,7 @@ export function getNavigationGroups(
       label: 'Communications',
       items: [
         { id: 'emails', label: 'Emails', path: base + '/emails', requiredPermission: 'email.view' },
+        { id: 'custom-sending', label: 'Custom Sending', path: base + '/custom-sending', requiredPermission: 'email.view' },
         { id: 'settings', label: 'Settings', path: base + '/settings', requiredPermission: 'system.settings' },
       ],
     },
