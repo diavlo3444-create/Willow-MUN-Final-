@@ -1170,18 +1170,18 @@ export function EmailsDashboardView({
       DEFAULT_EMAIL_TEMPLATES[key].body,
     );
 
-  const sendAnnouncementToAll = async () => {
-    if (!canDispatch || sending || rawApplicants.length === 0) return;
-    const confirmed = window.confirm(`Send the Willow MUN announcement individually to all ${rawApplicants.length} applicants? This will send real emails.`);
+  const sendAnnouncementToSelected = async (recipients: EmailApplicantRecord[]) => {
+    if (!canDispatch || sending || recipients.length === 0) return;
+    const confirmed = window.confirm(`Send the Willow MUN announcement individually to ${recipients.length} selected applicants? This will send real emails.`);
     if (!confirmed) return;
     const subject = templates.announcement.subject;
     const body = templates.announcement.body;
     setSending(true);
-    setProgress({ done: 0, total: rawApplicants.length });
+    setProgress({ done: 0, total: recipients.length });
     let sentCount = 0;
     let failedCount = 0;
-    for (let i = 0; i < rawApplicants.length; i += 1) {
-      const applicant = rawApplicants[i];
+    for (let i = 0; i < recipients.length; i += 1) {
+      const applicant = recipients[i];
       try {
         const { data: result, error } = await supabase.functions.invoke('willow-applicant-announcement', {
           body: { application_id: applicant.id, subject, body_text: body },
@@ -1191,9 +1191,9 @@ export function EmailsDashboardView({
       } catch {
         failedCount += 1;
       }
-      setProgress({ done: i + 1, total: rawApplicants.length });
+      setProgress({ done: i + 1, total: recipients.length });
       // Send gradually to avoid burst traffic and provider throttling.
-      if (i < rawApplicants.length - 1) await new Promise((resolve) => setTimeout(resolve, 1200));
+      if (i < recipients.length - 1) await new Promise((resolve) => setTimeout(resolve, 1200));
     }
     setSending(false);
     pushToast({ tone: failedCount ? 'error' : 'success', title: 'Announcement batch finished', description: `${sentCount} sent, ${failedCount} failed. Check Email History / delivery logs for failures.` });
@@ -1440,7 +1440,7 @@ export function EmailsDashboardView({
           onClearSelection={() => setSelectedIds([])}
           onRequestSendSelected={openSelected}
           onResend={resendApplicant}
-          onSendAnnouncementAll={sendAnnouncementToAll}
+          onSendAnnouncementSelected={sendAnnouncementToSelected}
         />
       )}
 
