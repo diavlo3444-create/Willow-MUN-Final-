@@ -176,7 +176,7 @@ export function EmailHistoryTab({
                         </td>
                         <td className="px-3 py-3.5 align-top whitespace-nowrap">
                           <span className="capitalize text-[color:var(--wm-ink-secondary)]">
-                            {row.emailType === 'accepted' ? 'Acceptance' : 'Rejection'}
+                            {row.emailType === 'accepted' ? 'Acceptance' : row.emailType === 'rejected' ? 'Rejection' : 'Announcement'}
                           </span>
                           <p className="mt-0.5 text-[10px] text-[color:var(--wm-ink-muted)]">
                             {row.department}
