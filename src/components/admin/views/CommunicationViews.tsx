@@ -109,7 +109,7 @@ export function EmailManagementView({
     const params = new URLSearchParams({
       view: 'cm',
       fs: '1',
-      to: recipients.map((application) => application.email.trim()).join(','),
+      bcc: recipients.map((application) => application.email.trim()).join(','),
       su: resolvedSubject,
       body: resolvedBody,
     });
