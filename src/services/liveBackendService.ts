@@ -436,11 +436,9 @@ export async function fetchScopedApplicationsForActor(
       : [];
   const edgeSucceeded = !error && data && !data.error && Array.isArray(data.applications);
 
-  if (edgeSucceeded && !isHeadRole) {
-    return { applications: edgeRows, source: 'live' };
-  }
-
-  // For Heads (or when Edge Function returned error/partial pending-only list), also query RLS-enforced wm_applications table
+  // Also query the RLS-enforced table for every role. The Edge Function's list
+  // response may be capped or filtered; merging both sources prevents the email
+  // roster from silently omitting applicants that are present in wm_applications.
   let tableRows: Application[] = [];
   let tableSucceeded = false;
   let tableErrorMsg = '';
