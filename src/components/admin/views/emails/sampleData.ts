@@ -4,6 +4,7 @@ import type {
   EmailHistoryRecord,
   EmailQueueItem,
   EmailTemplateRecord,
+  EmailTemplateKey,
   PlaceholderTokenInfo,
 } from './types';
 
@@ -40,7 +41,26 @@ export const EMAIL_TEMPLATE_PLACEHOLDERS: readonly PlaceholderTokenInfo[] = [
   },
 ] as const;
 
-export const DEFAULT_EMAIL_TEMPLATES: Record<EmailDecisionType, EmailTemplateRecord> = {
+export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, EmailTemplateRecord> = {
+  announcement: {
+    key: 'announcement',
+    label: 'Willow MUN Announcement',
+    subject: 'Important Announcement Regarding Willow MUN Applications',
+    body: `Dear {{applicant_name}},
+
+We regret to inform you that the IT team has officially stepped away from Willow MUN due to ongoing issues and serious concerns regarding the conference’s management and lack of professionalism.
+
+The decision was not made lightly. However, the circumstances surrounding the conference have made it increasingly difficult for the IT team to continue working under the current conditions. We believe that a professional and respectful working environment is essential for any successful conference, and unfortunately, we no longer feel that these standards are being upheld.
+
+As a result of this departure, all previous applications have been reset. Any applications submitted before this announcement will no longer be considered part of the active application process.
+
+We sincerely apologize to all applicants who dedicated their time and effort to applying. You should not have to bear the consequences of internal issues that are beyond your control.
+
+Thank you for your understanding.
+
+Former Willow MUN IT Team`,
+    updatedAt: '2026-11-28T00:00:00.000Z',
+  },
   accepted: {
     key: 'accepted',
     label: 'Acceptance Email',
