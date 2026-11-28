@@ -23,6 +23,7 @@ interface ApplicantsBulkTabProps {
   onClearSelection: () => void;
   onRequestSendSelected: (recipients: EmailApplicantRecord[], preferredType?: EmailDecisionType) => void;
   onResend: (applicant: EmailApplicantRecord) => void;
+  onSendAnnouncementAll: () => void;
 }
 
 const APP_STATUS_BADGE: Record<
@@ -69,6 +70,7 @@ export function ApplicantsBulkTab({
   onClearSelection,
   onRequestSendSelected,
   onResend,
+  onSendAnnouncementAll,
 }: ApplicantsBulkTabProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('all');
@@ -150,6 +152,15 @@ export function ApplicantsBulkTab({
 
   return (
     <div className="space-y-4">
+      <section className="wm-surface-panel flex flex-wrap items-center justify-between gap-3 border border-amber-400/30 bg-amber-500/[0.05] p-4">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-[color:var(--wm-ink)]">Conference-wide announcement</p>
+          <p className="mt-1 text-[11px] text-[color:var(--wm-ink-secondary)]">Send the Willow MUN update individually to every applicant, with their name personalized.</p>
+        </div>
+        <button type="button" onClick={onSendAnnouncementAll} className="inline-flex h-9 items-center gap-2 rounded-md bg-[color:var(--wm-focal)] px-3 text-xs font-semibold text-[#12170c] hover:bg-[#dad3b4] cursor-pointer">
+          <Send className="h-3.5 w-3.5" aria-hidden="true" /> Send announcement to all applicants
+        </button>
+      </section>
       {/* Search & Multi-Filter Controls */}
       <section
         aria-label="Filter applicants"
