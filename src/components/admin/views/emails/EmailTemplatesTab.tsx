@@ -8,14 +8,15 @@ import {
 import type {
   EmailApplicantRecord,
   EmailDecisionType,
+  EmailTemplateKey,
   EmailTemplateRecord,
 } from './types';
 
 interface EmailTemplatesTabProps {
-  templates: Record<EmailDecisionType, EmailTemplateRecord>;
+  templates: Record<EmailTemplateKey, EmailTemplateRecord>;
   applicants: EmailApplicantRecord[];
-  onSaveTemplate: (key: EmailDecisionType, subject: string, body: string) => void;
-  onResetTemplate: (key: EmailDecisionType) => void;
+  onSaveTemplate: (key: EmailTemplateKey, subject: string, body: string) => void;
+  onResetTemplate: (key: EmailTemplateKey) => void;
 }
 
 export function EmailTemplatesTab({
@@ -24,7 +25,7 @@ export function EmailTemplatesTab({
   onSaveTemplate,
   onResetTemplate,
 }: EmailTemplatesTabProps) {
-  const [activeKey, setActiveKey] = useState<EmailDecisionType>('accepted');
+  const [activeKey, setActiveKey] = useState<EmailTemplateKey>('announcement');
   const currentSaved = templates[activeKey];
 
   const [subject, setSubject] = useState(currentSaved.subject);
@@ -44,7 +45,7 @@ export function EmailTemplatesTab({
   }, [activeKey, currentSaved.subject, currentSaved.body]);
 
   const previewApplicants = useMemo(() => {
-    const matching = applicants.filter((a) => a.applicationStatus === activeKey);
+    const matching = activeKey === 'announcement' ? applicants : applicants.filter((a) => a.applicationStatus === activeKey);
     return matching.length > 0 ? matching : applicants;
   }, [applicants, activeKey]);
 
@@ -59,7 +60,7 @@ export function EmailTemplatesTab({
   const renderedSubject = useMemo(
     () =>
       previewApplicant
-        ? renderEmailPreview(subject, previewApplicant, activeKey)
+        ? renderEmailPreview(subject, previewApplicant, activeKey === 'announcement' ? undefined : activeKey)
         : subject,
     [subject, previewApplicant, activeKey],
   );
@@ -67,7 +68,7 @@ export function EmailTemplatesTab({
   const renderedBody = useMemo(
     () =>
       previewApplicant
-        ? renderEmailPreview(body, previewApplicant, activeKey)
+        ? renderEmailPreview(body, previewApplicant, activeKey === 'announcement' ? undefined : activeKey)
         : body,
     [body, previewApplicant, activeKey],
   );
@@ -109,7 +110,7 @@ export function EmailTemplatesTab({
       {/* Template Type Selector Bar */}
       <div className="wm-surface-panel flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-2">
-          {(['accepted', 'rejected'] as const).map((key) => {
+          {(['announcement', 'accepted', 'rejected'] as const).map((key) => {
             const active = activeKey === key;
             return (
               <button
@@ -122,7 +123,7 @@ export function EmailTemplatesTab({
                     : 'border border-[color:var(--wm-hairline-strong)] bg-[color:var(--wm-inset)] text-[color:var(--wm-ink-secondary)] hover:text-[color:var(--wm-ink)]'
                 }`}
               >
-                {key === 'accepted' ? 'Acceptance Email' : 'Rejection Email'}
+                {key === 'announcement' ? 'Announcement' : key === 'accepted' ? 'Acceptance Email' : 'Rejection Email'}
               </button>
             );
           })}
@@ -156,7 +157,7 @@ export function EmailTemplatesTab({
         <section className="xl:col-span-7 wm-surface-panel p-5 space-y-4">
           <div className="border-b border-[color:var(--wm-hairline)] pb-3">
             <h2 className="text-sm font-semibold text-[color:var(--wm-ink)]">
-              {activeKey === 'accepted' ? 'Acceptance Template Editor' : 'Rejection Template Editor'}
+              {activeKey === 'announcement' ? 'Announcement Template Editor' : activeKey === 'accepted' ? 'Acceptance Template Editor' : 'Rejection Template Editor'}
             </h2>
             <p className="mt-0.5 text-[11px] text-[color:var(--wm-ink-muted)]">
               Edit subject and message body. Click any placeholder below to insert it into the message.
