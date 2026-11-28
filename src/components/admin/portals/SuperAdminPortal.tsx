@@ -1,4 +1,5 @@
 import { ExecutivePortal } from './ExecutivePortal';
+import { SiteClosureControl } from './SiteClosureControl';
 
 interface SuperAdminPortalProps {
   pathname: string;
@@ -6,5 +7,5 @@ interface SuperAdminPortalProps {
 }
 
 export function SuperAdminPortal({ pathname, onNavigate }: SuperAdminPortalProps) {
-  return <ExecutivePortal portal="super_admin" pathname={pathname} onNavigate={onNavigate} />;
+  return <><SiteClosureControl /><ExecutivePortal portal="super_admin" pathname={pathname} onNavigate={onNavigate} /></>;
 }
