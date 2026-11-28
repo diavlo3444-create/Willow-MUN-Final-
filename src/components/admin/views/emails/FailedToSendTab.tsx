@@ -42,6 +42,7 @@ export function FailedToSendTab({
       all: failedRecords.length,
       accepted: failedRecords.filter((r) => r.emailType === 'accepted').length,
       rejected: failedRecords.filter((r) => r.emailType === 'rejected').length,
+      announcement: failedRecords.filter((r) => r.emailType === 'announcement').length,
     }),
     [failedRecords],
   );
@@ -79,6 +80,7 @@ export function FailedToSendTab({
               { key: 'all', label: 'All Failed', count: counts.all },
               { key: 'accepted', label: 'Acceptance', count: counts.accepted },
               { key: 'rejected', label: 'Rejection', count: counts.rejected },
+              { key: 'announcement', label: 'Announcement', count: counts.announcement },
             ] as const
           ).map((btn) => {
             const active = typeFilter === btn.key;
@@ -195,7 +197,13 @@ export function FailedToSendTab({
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-[11px] text-[color:var(--wm-ink-muted)] tabular-nums">
                         <span>{record.department}</span>
                         <span aria-hidden="true">·</span>
-                        <span>{record.emailType === 'accepted' ? 'Acceptance' : 'Rejection'}</span>
+                        <span>
+                          {record.emailType === 'accepted'
+                            ? 'Acceptance'
+                            : record.emailType === 'rejected'
+                              ? 'Rejection'
+                              : 'Announcement'}
+                        </span>
                         <span aria-hidden="true">·</span>
                         <span>
                           {record.attemptCount} attempt{record.attemptCount === 1 ? '' : 's'}
