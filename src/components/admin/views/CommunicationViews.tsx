@@ -18,7 +18,7 @@ export function EmailManagementView({
 }: {
   preselectedApplicationIds?: string[];
 }) {
-  const { data, currentUser, saveEmailTemplate, sendEmails } = useAdminStore();
+  const { data, currentUser, saveEmailTemplate } = useAdminStore();
 
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(
     data.emailTemplates[0]?.id ?? 'tpl-acceptance',
@@ -81,13 +81,43 @@ export function EmailManagementView({
 
   const handleSend = (e: FormEvent) => {
     e.preventDefault();
-    const ok = sendEmails({
-      templateId: activeTemplate?.id ?? null,
-      applicationIds: selectedAppIds,
-      subject,
-      body,
+    const recipients = data.applications.filter(
+      (application) => selectedAppIds.includes(application.id) && application.email?.trim(),
+    );
+    if (recipients.length === 0) return;
+
+    // Gmail's compose page opens a normal draft; the user reviews and sends it manually.
+    // A single message cannot personalize each recipient, so bulk placeholders are generic.
+    const firstRecipient = recipients[0];
+    const resolvedSubject = recipients.length === 1
+      ? renderEmailTemplateText(subject, firstRecipient, deptNameById.get(firstRecipient.departmentId) ?? firstRecipient.departmentId, data.settings.editionYear)
+      : subject.replace(/{{\\s*applicant_name\\s*}}/gi, 'applicant')
+          .replace(/{{\\s*department_name\\s*}}/gi, 'Willow MUN')
+          .replace(/{{\\s*position\\s*}}/gi, 'applicant')
+          .replace(/{{\\s*application_id\\s*}}/gi, '')
+          .replace(/{{\\s*conference_year\\s*}}/gi, String(data.settings.editionYear))
+          .replace(/{{[^}]+}}/g, '');
+    const resolvedBody = recipients.length === 1
+      ? renderEmailTemplateText(body, firstRecipient, deptNameById.get(firstRecipient.departmentId) ?? firstRecipient.departmentId, data.settings.editionYear)
+      : body.replace(/{{\\s*applicant_name\\s*}}/gi, 'applicant')
+          .replace(/{{\\s*department_name\\s*}}/gi, 'Willow MUN')
+          .replace(/{{\\s*position\\s*}}/gi, 'applicant')
+          .replace(/{{\\s*application_id\\s*}}/gi, '')
+          .replace(/{{\\s*conference_year\\s*}}/gi, String(data.settings.editionYear))
+          .replace(/{{[^}]+}}/g, '');
+
+    const params = new URLSearchParams({
+      view: 'cm',
+      fs: '1',
+      to: recipients.map((application) => application.email.trim()).join(','),
+      su: resolvedSubject,
+      body: resolvedBody,
     });
-    if (ok) setSelectedAppIds([]);
+    const composeUrl = `https://mail.google.com/mail/?${params.toString()}`;
+    const gmailWindow = window.open(composeUrl, '_blank');
+    if (!gmailWindow) {
+      window.location.href = composeUrl;
+    }
   };
 
   return (
@@ -285,6 +315,9 @@ export function EmailManagementView({
               </div>
             )}
 
+            <p className="text-[11px] leading-relaxed text-[color:var(--wm-ink-muted)]">
+              Opens a Gmail draft with the selected recipients, subject, and message. Review it in Gmail and click Send there. For multiple recipients, applicant-specific placeholders are replaced with generic wording.
+            </p>
             <div className="flex justify-end">
               <button
                 type="submit"
@@ -292,7 +325,7 @@ export function EmailManagementView({
                 className="inline-flex h-10 items-center gap-2 rounded bg-[color:var(--wm-focal)] px-5 text-xs font-semibold text-[#12170c] hover:bg-[#dad3b4] disabled:opacity-40 cursor-pointer"
               >
                 <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Send to {selectedAppIds.length} Applicant(s)</span>
+                <span>Open Gmail for {selectedAppIds.length} Applicant(s)</span>
               </button>
             </div>
           </form>
