@@ -106,7 +106,7 @@ const historyMap = (
     recipientName: String(r.recipient_name || matchedApplicant?.applicantName || ''),
     recipientEmail: String(r.recipient_email || matchedApplicant?.email || ''),
     department: matchedApplicant?.department || deptLabel(r.department_id || 'General'),
-    emailType: r.decision_status === 'rejected' ? 'rejected' : 'accepted',
+    emailType: r.decision_status === 'announcement' ? 'announcement' : r.decision_status === 'rejected' ? 'rejected' : 'accepted',
     subject: String(r.subject || ''),
     bodyText: rawBody,
     status:
