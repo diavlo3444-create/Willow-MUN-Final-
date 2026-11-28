@@ -59,6 +59,10 @@ const SECTION_META: Record<string, { title: string; subtitle: string }> = {
     title: 'Executive Overview',
     subtitle: 'Conference-wide metrics, intake trends, and governance shortcuts.',
   },
+  'site-closure': {
+    title: 'Global Site Closure',
+    subtitle: 'Temporarily close the Willow MUN website and manage the public closure announcement.',
+  },
   applications: {
     title: 'Registrations',
     subtitle: 'All submitted applications across every status and department.',
@@ -293,6 +297,7 @@ export function ExecutivePortal({ portal, pathname, onNavigate }: ExecutivePorta
 
   const isSuperOnlyRoute =
     section === 'account-management' ||
+    section === 'site-closure' ||
     section === 'admins' ||
     section === 'testing' ||
     section === 'eb-accounts' ||
@@ -438,13 +443,14 @@ export function ExecutivePortal({ portal, pathname, onNavigate }: ExecutivePorta
       globalSearch={searchableSection ? globalSearch : undefined}
       onGlobalSearchChange={searchableSection ? setGlobalSearch : undefined}
     >
-      {isSuperAdmin && section === 'dashboard' ? <SiteClosureControl /> : null}
       {unsupportedPortalSection ? (
         renderDenied('This section is not part of the Willow MUN management portal.')
       ) : attemptedForbiddenSuperRoute ? (
         renderDenied(
           'This governance area is strictly restricted to Super Admin accounts. This navigation attempt has been recorded in the security audit log.',
         )
+      ) : section === 'site-closure' ? (
+        isSuperAdmin ? <SiteClosureControl /> : renderDenied('Global Site Closure is restricted to Super Admin accounts.')
       ) : section === 'dashboard' ? (
         <OverviewDashboardView
           onFilterApplications={navigateFilteredApps}
