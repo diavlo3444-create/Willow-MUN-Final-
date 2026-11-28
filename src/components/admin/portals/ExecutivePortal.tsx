@@ -216,6 +216,10 @@ const SECTION_META: Record<string, { title: string; subtitle: string }> = {
     title: 'Custom Sending',
     subtitle: 'Select applicants, write a custom message, and open it in Gmail to send manually.',
   },
+  'custom-sending-1st-fail': {
+    title: 'Custom Sending 1st Fail',
+    subtitle: 'Additional application records from Supabase that were not separate recipient addresses in the first list.',
+  },
   notifications: {
     title: 'Notifications Center',
     subtitle: 'System notices, alerts, and incoming inquiries.',
@@ -334,6 +338,7 @@ export function ExecutivePortal({ portal, pathname, onNavigate }: ExecutivePorta
     'settings',
     'emails',
     'custom-sending',
+    'custom-sending-1st-fail',
     'account-management',
     'admins',
     'eb-accounts',
@@ -613,9 +618,9 @@ export function ExecutivePortal({ portal, pathname, onNavigate }: ExecutivePorta
         ) : (
           renderDenied('Email management is restricted to Admin and HR accounts.')
         )
-      ) : section === 'email' || section === 'custom-sending' ? (
+      ) : section === 'email' || section === 'custom-sending' || section === 'custom-sending-1st-fail' ? (
         canAccessEmailsDashboard(currentUser) ? (
-          <EmailManagementView preselectedApplicationIds={preselectedEmailIds} customSending={section === 'custom-sending'} />
+          <EmailManagementView preselectedApplicationIds={preselectedEmailIds} customSending={section !== 'email'} firstFailOnly={section === 'custom-sending-1st-fail'} />
         ) : (
           renderDenied('Custom Sending is restricted to Admin and HR accounts.')
         )
