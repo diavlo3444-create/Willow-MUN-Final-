@@ -52,7 +52,7 @@ test('formatObjectPosition handles focus array and null defaults cleanly', () =>
 test('organizeFamilyTree orders secretariat -> left groups -> right groups canonically', () => {
   const tree = organizeFamilyTree(membersData as FamilyTreeData);
 
-  assert.equal(tree.orderedMembers.length, 33);
+  assert.equal(tree.orderedMembers.length, 32);
   assert.equal(tree.centerGroups.length, 1);
   assert.equal(tree.leftGroups.length, 5);
   assert.equal(tree.rightGroups.length, 6);
@@ -102,10 +102,7 @@ test('organizeFamilyTree orders secretariat -> left groups -> right groups canon
   assert.equal(tree.orderedMembers[tree.indexById['abdulhadi']].group, 'volunteers');
   assert.equal(tree.orderedMembers[tree.indexById['abdulhadi']].displayRole, 'Head of Volunteers');
 
-  const nasserIdx = tree.indexById['nasser-alqassem'];
-  assert.equal(typeof nasserIdx, 'number');
-  assert.equal(tree.orderedMembers[nasserIdx].group, 'dcc');
-  assert.equal(tree.orderedMembers[nasserIdx].displayRole, 'Head of DCC');
+  assert.equal(tree.indexById['nasser-alqassem'], undefined);
   assert.equal(tree.orderedMembers[tree.indexById['rayan-alsaoud']].group, 'dcc');
   assert.equal(tree.orderedMembers[tree.indexById['rayan-alsaoud']].displayRole, 'Head of DCC');
   assert.equal(tree.indexById['muaz-tagelsir'], undefined);

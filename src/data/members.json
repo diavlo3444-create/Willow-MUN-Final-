@@ -432,19 +432,6 @@
       "focus": null
     },
     {
-      "id": "nasser-alqassem",
-      "name": "Nasser Alqassem",
-      "role": "Head of DCC",
-      "group": "dcc",
-      "quote": "At the end of the day its night",
-      "quoteBy": null,
-      "photo": "photos/nasser-alqassem.jpg",
-      "focus": [
-        35,
-        45
-      ]
-    },
-    {
       "id": "tala-mohammed",
       "name": "Tala Mohammed",
       "role": "DCC Co-Head",
