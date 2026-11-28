@@ -8,6 +8,7 @@ import { getPortalHomeRouteForUser, getRoleLabel, isSecurityAccount } from '../.
 interface PortalAuthViewProps {
   portal?: PortalKey;
   onNavigate: (path: string) => void;
+  superAdminOnly?: boolean;
 }
 
 const META: Record<
@@ -95,7 +96,7 @@ const META: Record<
   },
 };
 
-export function PortalAuthView({ portal, onNavigate }: PortalAuthViewProps) {
+export function PortalAuthView({ portal, onNavigate, superAdminOnly = false }: PortalAuthViewProps) {
   const { currentUser, data, signInWithCredentials, signOut } = useAdminStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -110,7 +111,7 @@ export function PortalAuthView({ portal, onNavigate }: PortalAuthViewProps) {
     setErrorMsg(null);
     setBusy(true);
     try {
-      const result = await signInWithCredentials(email.trim().toLowerCase(), password, portal);
+      const result = await signInWithCredentials(email.trim().toLowerCase(), password, superAdminOnly ? 'super_admin' : portal);
       if (!result.ok || !result.data) {
         setErrorMsg(result.error ?? 'Authentication failed. Check your details and try again.');
         return;
