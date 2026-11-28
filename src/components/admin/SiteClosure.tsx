@@ -12,9 +12,27 @@ export function useSiteClosure() {
   useEffect(() => {
     let mounted = true;
     const load = async () => {
-      const { data } = await supabase.from('wm_site_closure').select('is_closed,closure_message').eq('id', true).maybeSingle();
-      if (mounted && data) setClosure(data as SiteClosureState);
-      if (mounted) setReady(true);
+      // Never leave the public site stuck on its blank loading background if
+      // Supabase is slow or temporarily unreachable.
+      const timeout = new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 5000));
+      try {
+        const request = supabase
+          .from('wm_site_closure')
+          .select('is_closed,closure_message')
+          .eq('id', true)
+          .maybeSingle()
+          .then(({ data, error }) => {
+            if (error) throw error;
+            return data as SiteClosureState | null;
+          });
+        const data = await Promise.race([request, timeout]);
+        if (!mounted) return;
+        if (data) setClosure(data);
+      } catch (error) {
+        console.error('Unable to load Willow site-closure state:', error);
+      } finally {
+        if (mounted) setReady(true);
+      }
     };
     void load();
     const interval = window.setInterval(() => void load(), 15000);
