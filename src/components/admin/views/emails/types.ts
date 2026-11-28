@@ -1,4 +1,5 @@
 export type EmailDecisionType = 'accepted' | 'rejected';
+export type EmailTemplateKey = EmailDecisionType | 'announcement';
 
 export type ApplicantDecisionStatus = 'pending' | 'accepted' | 'rejected';
 
@@ -96,7 +97,7 @@ export interface EmailQueueItem {
 }
 
 export interface EmailTemplateRecord {
-  key: EmailDecisionType;
+  key: EmailTemplateKey;
   label: string;
   subject: string;
   body: string;
