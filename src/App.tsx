@@ -19,6 +19,7 @@ import {
   type WillowIntroEmblemHandle,
 } from './components/WillowIntroEmblem';
 import { PortalAuthView } from './components/admin/PortalAuthView';
+import { MaintenanceScreen, useSiteClosure } from './components/admin/SiteClosure';
 import { ExecutiveBoardSignupView } from './components/admin/ExecutiveBoardSignupView';
 import { HrApplicantSignupView } from './components/admin/HrApplicantSignupView';
 import { HeadPasswordSetupView } from './components/admin/HeadPasswordSetupView';
@@ -156,6 +157,7 @@ function PublicWebsite() {
 function AdminRouter({ pathname, navigate }: { pathname: string; navigate: (path: string) => void }) {
   const { currentUser, testModeHeadUser, testModeSessionVersion, authReady, data, signOut } = useAdminStore();
   const [alyaIntroDismissedKey, setAlyaIntroDismissedKey] = useState<string | null>(null);
+  const { closure, ready: closureReady } = useSiteClosure();
   const isLegacyEbRoute = pathname === '/eb' || pathname.startsWith('/eb/');
   const requestedPortal: PortalKey | null =
     pathname === '/super-admin' || pathname.startsWith('/super-admin/') ? 'super_admin' :
@@ -214,7 +216,7 @@ function AdminRouter({ pathname, navigate }: { pathname: string; navigate: (path
     }
   }, [authReady, currentUser, data.departments, requestedPortal, loginPortal, navigate, isHeadSetup, isLegacyEbRoute, isHrSignup, isEbSignup, pathname]);
 
-  if (!authReady) {
+  if (!authReady || !closureReady) {
     return (
       <div className="wm-admin min-h-[100dvh] grid place-items-center bg-[color:var(--wm-canvas)] text-[color:var(--wm-ink)]">
         <div className="text-center">
@@ -225,6 +227,7 @@ function AdminRouter({ pathname, navigate }: { pathname: string; navigate: (path
     );
   }
 
+  if (closure.is_closed && currentUser?.role !== 'super_admin') return <MaintenanceScreen message={closure.closure_message} />;
   if (requestedPortal && !currentUser) {
     const portalForLogin: PortalKey = requestedPortal === 'department_head' ? 'department_head' : requestedPortal;
     return <PortalAuthView portal={portalForLogin} onNavigate={navigate} />;
@@ -316,6 +319,13 @@ function AdminRouter({ pathname, navigate }: { pathname: string; navigate: (path
   );
 }
 
+function PublicClosureWrapper() {
+  const { closure, ready } = useSiteClosure();
+  if (!ready) return <div className="min-h-screen bg-[#101408]" />;
+  if (closure.is_closed) return <MaintenanceScreen message={closure.closure_message} />;
+  return <PublicWebsite />;
+}
+
 export default function App() {
   const [rawPathname, navigate] = usePathname();
   const pathname = normalizePathname(rawPathname);
@@ -338,7 +348,7 @@ export default function App() {
       ) : legalPage ? (
         <LegalPages page={legalPage} />
       ) : (
-        <PublicWebsite />
+        <PublicClosureWrapper />
       )}
     </AppErrorBoundary>
   );
