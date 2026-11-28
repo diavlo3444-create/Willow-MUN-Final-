@@ -15,16 +15,33 @@ import { StatusBadge } from '../StatusBadge';
 
 export function EmailManagementView({
   preselectedApplicationIds = [],
+  customSending = false,
 }: {
   preselectedApplicationIds?: string[];
+  customSending?: boolean;
 }) {
   const { data, currentUser, saveEmailTemplate } = useAdminStore();
 
+  const announcementTemplate = data.emailTemplates.find(
+    (template) => template.type === 'announcement' || /announcement/i.test(template.name),
+  );
+  const defaultAnnouncementTemplate: EmailTemplate = {
+    id: 'custom-announcement-default',
+    name: 'Announcement',
+    type: 'announcement',
+    subject: 'Important Announcement – Willow MUN 2027',
+    body: 'Dear applicants,\n\nWe have an important announcement regarding Willow MUN 2027.\n\nPlease keep an eye on your email for further updates. If you have any questions, you may reply to this message.\n\nBest regards,\nWillow MUN Secretariat',
+    updatedAt: new Date(0).toISOString(),
+  };
+  const initialTemplate = customSending
+    ? announcementTemplate ?? defaultAnnouncementTemplate
+    : data.emailTemplates[0];
+
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(
-    data.emailTemplates[0]?.id ?? 'tpl-acceptance',
+    initialTemplate?.id ?? 'tpl-acceptance',
   );
   const [selectedAppIds, setSelectedAppIds] = useState<string[]>(preselectedApplicationIds);
-  const [statusFilter, setStatusFilter] = useState<string>('accepted');
+  const [statusFilter, setStatusFilter] = useState<string>(customSending ? 'all' : 'accepted');
 
   useEffect(() => {
     if (preselectedApplicationIds.length > 0) {
@@ -34,8 +51,11 @@ export function EmailManagementView({
 
   const activeTemplate = useMemo(
     () =>
-      data.emailTemplates.find((t) => t.id === selectedTemplateId) ?? data.emailTemplates[0],
-    [data.emailTemplates, selectedTemplateId],
+      data.emailTemplates.find((t) => t.id === selectedTemplateId) ??
+      (customSending && selectedTemplateId === defaultAnnouncementTemplate.id
+        ? defaultAnnouncementTemplate
+        : data.emailTemplates[0]),
+    [data.emailTemplates, selectedTemplateId, customSending],
   );
 
   const [subject, setSubject] = useState(activeTemplate?.subject ?? '');
@@ -225,7 +245,9 @@ export function EmailManagementView({
           <form onSubmit={handleSend} className="space-y-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--wm-hairline)] pb-3.5">
               <div className="flex flex-wrap items-center gap-1.5">
-                {data.emailTemplates.map((tpl) => (
+                {(customSending && !data.emailTemplates.some((tpl) => tpl.id === defaultAnnouncementTemplate.id)
+                ? [...data.emailTemplates, ...(announcementTemplate ? [] : [defaultAnnouncementTemplate])]
+                : data.emailTemplates).map((tpl) => (
                   <button
                     key={tpl.id}
                     type="button"
