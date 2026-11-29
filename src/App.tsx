@@ -316,32 +316,16 @@ function AdminRouter({ pathname, navigate }: { pathname: string; navigate: (path
   );
 }
 
+const PERMANENT_SITE_CLOSURE_MESSAGE = `This website has been closed due to threats of legal action, pressure placed on the IT team to do things they were not comfortable with, and the involvement of a lawyer.
+
+The decision was made to avoid further problems and protect the IT team from any additional pressure.
+
+We apologize for any inconvenience and appreciate your understanding.`;
+
 function PublicClosureWrapper() {
-  const { closure, announcements, ready } = useSiteClosure();
-
-  if (!ready) {
-    return (
-      <div className="min-h-[100dvh] grid place-items-center bg-[#101408] text-[#ede6ca]">
-        <div className="text-center">
-          <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-[#ede6ca]/25 border-t-[#ede6ca]" />
-          <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-[#a9b47e]">
-            Willow MUN
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  if (closure.is_closed) {
-    return (
-      <ClosedSiteAnnouncementsScreen
-        announcements={announcements}
-        message={closure.closure_message}
-      />
-    );
-  }
-
-  return <PublicWebsite />;
+  // Intentionally static: the public shutdown notice must never depend on Supabase.
+  // Admin routes are handled separately by AdminRouter and remain accessible.
+  return <ClosedSiteAnnouncementsScreen announcements={[]} message={PERMANENT_SITE_CLOSURE_MESSAGE} />;
 }
 
 export default function App() {
