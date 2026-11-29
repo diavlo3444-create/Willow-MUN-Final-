@@ -1,0 +1,30 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /super-admin
+Disallow: /head
+Disallow: /security
+Disallow: /staff
+Disallow: /admin-login
+Disallow: /super-admin-login
+Disallow: /head-login
+Disallow: /security-login
+Disallow: /staff-login
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /super-admin
+Disallow: /head
+Disallow: /security
+Disallow: /staff
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin
+Disallow: /super-admin
+Disallow: /head
+Disallow: /security
+Disallow: /staff
+
+Sitemap: https://willow-mun.vercel.app/sitemap.xml
