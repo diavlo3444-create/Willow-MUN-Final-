@@ -1,13 +1,9 @@
 import type { MouseEvent } from 'react';
-import { ArrowUpRight, Lock, RotateCcw } from 'lucide-react';
+import { ArrowUpRight, Lock } from 'lucide-react';
 import { CONFERENCE_DATA } from '../data/conference';
 import { WILLOW_INSTAGRAM_HANDLE, WILLOW_INSTAGRAM_URL } from '../utils/instagramFeed';
 import { navigateTo } from '../utils/router';
 import { usePublishedWebsite } from '../utils/usePublishedWebsite';
-
-interface FooterProps {
-  onReplayIntro: () => void;
-}
 
 const FOOTER_PROSPECTUS_LINKS = [
   { href: '#about', label: 'Theme & Charter' },
@@ -21,9 +17,9 @@ const FOOTER_PROSPECTUS_LINKS = [
 /**
  * Multi-column institutional colophon at the conclusion of the prospectus,
  * combining conference identity, quick prospectus navigation, secretariat handles,
- * Replay Intro, and discreet Staff Portal entry.
+ * and discreet Staff Portal entry.
  */
-export function Footer({ onReplayIntro }: FooterProps) {
+export function Footer() {
   const { published } = usePublishedWebsite();
 
   const handleAnchor = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
@@ -114,15 +110,6 @@ export function Footer({ onReplayIntro }: FooterProps) {
             </dl>
 
             <div className="pt-1 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={onReplayIntro}
-                className="mun-btn-interactive inline-flex items-center justify-center gap-2 min-h-[42px] rounded-[2px] border border-[#ede6ca]/35 bg-transparent px-4 py-2 text-xs font-medium text-[#ede6ca] hover:border-[#ede6ca] whitespace-nowrap cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Replay intro</span>
-              </button>
-
               <a
                 href="/portal"
                 onClick={(e) => {

@@ -16,6 +16,8 @@ import {
   X,
 } from 'lucide-react';
 import { useAdminStore } from '../../../context/AdminStoreContext';
+import { CloseSiteActionButton } from '../CloseSiteActionButton';
+import { formatAnnouncementDate } from '../../../utils/siteClosureAnnouncements';
 import type {
   AnnouncementRecord,
   CommitteeRecord,
@@ -50,6 +52,7 @@ export function ConferenceCmsView({ section }: { section: CmsSection }) {
     deleteScheduleEvent,
     saveAnnouncement,
     deleteAnnouncement,
+    siteClosed,
     saveConferenceDocument,
     deleteConferenceDocument,
     saveFaq,
@@ -63,6 +66,7 @@ export function ConferenceCmsView({ section }: { section: CmsSection }) {
   const [editSponsor, setEditSponsor] = useState<SponsorRecord | null>(null);
   const [editEvent, setEditEvent] = useState<ScheduleEventRecord | null>(null);
   const [editAnn, setEditAnn] = useState<AnnouncementRecord | null>(null);
+  const [savingAnn, setSavingAnn] = useState(false);
   const [editDoc, setEditDoc] = useState<ConferenceDocumentRecord | null>(null);
   const [editFaq, setEditFaq] = useState<FaqRecord | null>(null);
   const [editGallery, setEditGallery] = useState<GalleryItemRecord | null>(null);
@@ -873,80 +877,121 @@ export function ConferenceCmsView({ section }: { section: CmsSection }) {
   }
 
   if (section === 'announcements') {
+    const publishedCount = data.announcements.filter((a) => a.published).length;
+
     return (
       <div className="space-y-4">
         <div className="wm-surface-panel px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs text-[color:var(--wm-ink-secondary)]">
-            <Megaphone className="h-4 w-4 text-[color:var(--wm-accent)]" aria-hidden="true" />
-            <span>Create, edit, publish/unpublish conference announcements shown under Updates.</span>
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs text-[color:var(--wm-ink-secondary)]">
+              <Megaphone className="h-4 w-4 text-[color:var(--wm-accent)]" aria-hidden="true" />
+              <span>
+                Create, edit, and publish announcements stored in Supabase. Published announcements are shown immediately when the site is closed.
+              </span>
+            </div>
+            <p className="font-mono text-[10px] uppercase tracking-wider text-[color:var(--wm-ink-muted)]">
+              {siteClosed
+                ? `Site Closed · Showing ${publishedCount} published announcement${publishedCount === 1 ? '' : 's'}`
+                : `Site Online · ${publishedCount} published announcement${publishedCount === 1 ? '' : 's'} ready`}
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={() =>
-              setEditAnn({
-                id: '',
-                title: 'New Announcement',
-                summary: 'Official announcement details.',
-                badgeText: 'NEW',
-                imageUrl: null,
-                publishDate: '2027-11-17',
-                published: false,
-                featuredInBanner: false,
-                order: data.announcements.length + 1,
-              })
-            }
-            className="inline-flex h-9 items-center gap-1.5 rounded bg-[color:var(--wm-focal)] px-3.5 text-xs font-semibold text-[#12170c] cursor-pointer"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>New Announcement</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <CloseSiteActionButton />
+            <button
+              type="button"
+              onClick={() =>
+                setEditAnn({
+                  id: '',
+                  title: '',
+                  summary: '',
+                  badgeText: 'NOTICE',
+                  imageUrl: null,
+                  publishDate: new Date().toISOString().slice(0, 10),
+                  published: true,
+                  featuredInBanner: false,
+                  order: data.announcements.length + 1,
+                })
+              }
+              className="inline-flex h-9 items-center gap-1.5 rounded bg-[color:var(--wm-focal)] px-3.5 text-xs font-semibold text-[#12170c] cursor-pointer"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>New Announcement</span>
+            </button>
+          </div>
         </div>
 
         <div className="wm-surface-panel overflow-hidden divide-y divide-[color:var(--wm-hairline)]">
-          {data.announcements.map((a) => (
-            <div
-              key={a.id}
-              className="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-4 text-xs hover:bg-[#ede6ca]/[0.03]"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[color:var(--wm-accent)]">
-                    [{a.badgeText}]
-                  </span>
-                  <span className="text-sm font-semibold text-[color:var(--wm-ink)]">{a.title}</span>
+          {data.announcements.length > 0 ? (
+            data.announcements.map((a) => (
+              <div
+                key={a.id}
+                className="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-4 text-xs hover:bg-[#ede6ca]/[0.03]"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[color:var(--wm-accent)]">
+                      [{a.badgeText}]
+                    </span>
+                    <span className="text-sm font-semibold text-[color:var(--wm-ink)]">{a.title}</span>
+                    {a.publishDate && (
+                      <span className="font-mono text-[10px] text-[color:var(--wm-ink-muted)]">
+                        · {formatAnnouncementDate(a.publishDate)}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 whitespace-pre-wrap text-[color:var(--wm-ink-secondary)]">{a.summary}</p>
                 </div>
-                <p className="mt-1 text-[color:var(--wm-ink-secondary)]">{a.summary}</p>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={savingAnn}
+                    onClick={async () => {
+                      setSavingAnn(true);
+                      try {
+                        await saveAnnouncement({ ...a, published: !a.published });
+                      } finally {
+                        setSavingAnn(false);
+                      }
+                    }}
+                    className={`h-8 rounded border px-2.5 text-xs font-medium cursor-pointer disabled:opacity-50 ${
+                      a.published
+                        ? 'border-emerald-400/30 bg-emerald-500/[0.09] text-emerald-200'
+                        : 'border-[color:var(--wm-hairline-strong)] text-[color:var(--wm-ink-muted)]'
+                    }`}
+                  >
+                    {a.published ? 'Published' : 'Draft'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditAnn(structuredClone(a))}
+                    className="h-8 rounded border border-[color:var(--wm-hairline-strong)] px-3 text-[color:var(--wm-ink)] cursor-pointer"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingAnn}
+                    onClick={async () => {
+                      setSavingAnn(true);
+                      try {
+                        await deleteAnnouncement(a.id);
+                      } finally {
+                        setSavingAnn(false);
+                      }
+                    }}
+                    aria-label={`Delete ${a.title}`}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded border border-rose-400/35 text-rose-200 cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => saveAnnouncement({ ...a, published: !a.published })}
-                  className={`h-8 rounded border px-2.5 text-xs font-medium cursor-pointer ${
-                    a.published
-                      ? 'border-emerald-400/30 bg-emerald-500/[0.09] text-emerald-200'
-                      : 'border-[color:var(--wm-hairline-strong)] text-[color:var(--wm-ink-muted)]'
-                  }`}
-                >
-                  {a.published ? 'Published' : 'Draft'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditAnn(structuredClone(a))}
-                  className="h-8 rounded border border-[color:var(--wm-hairline-strong)] px-3 text-[color:var(--wm-ink)] cursor-pointer"
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => deleteAnnouncement(a.id)}
-                  aria-label={`Delete ${a.title}`}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded border border-rose-400/35 text-rose-200 cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
+            ))
+          ) : (
+            <div className="p-8 text-center text-xs text-[color:var(--wm-ink-muted)]">
+              No announcements in Supabase yet. Click <span className="font-semibold text-[color:var(--wm-ink)]">New Announcement</span> to publish your first announcement.
             </div>
-          ))}
+          )}
         </div>
 
         {editAnn && (
@@ -956,49 +1001,95 @@ export function ConferenceCmsView({ section }: { section: CmsSection }) {
             aria-modal="true"
           >
             <form
-              onSubmit={(e: FormEvent) => {
+              onSubmit={async (e: FormEvent) => {
                 e.preventDefault();
-                if (saveAnnouncement(editAnn)) setEditAnn(null);
+                setSavingAnn(true);
+                try {
+                  const ok = await saveAnnouncement(editAnn);
+                  if (ok) setEditAnn(null);
+                } finally {
+                  setSavingAnn(false);
+                }
               }}
               className="w-full max-w-md rounded-md border border-[color:var(--wm-hairline-strong)] bg-[color:var(--wm-overlay)] p-6 space-y-3 text-xs shadow-2xl"
             >
               <h2 className="text-base font-semibold text-[color:var(--wm-ink)]">
-                Edit Announcement
+                {editAnn.id ? 'Edit Announcement' : 'New Announcement'}
               </h2>
-              <input
-                required
-                type="text"
-                value={editAnn.title}
-                onChange={(e) => setEditAnn({ ...editAnn, title: e.target.value })}
-                placeholder="Title"
-                className="h-9 w-full rounded border border-[color:var(--wm-hairline-strong)] bg-[color:var(--wm-canvas)] px-3 text-[color:var(--wm-ink)]"
-              />
-              <input
-                type="text"
-                value={editAnn.badgeText}
-                onChange={(e) => setEditAnn({ ...editAnn, badgeText: e.target.value })}
-                placeholder="Badge e.g. TBA or NEW"
-                className="h-9 w-full rounded border border-[color:var(--wm-hairline-strong)] bg-[color:var(--wm-canvas)] px-3 text-[color:var(--wm-ink)]"
-              />
-              <textarea
-                rows={3}
-                value={editAnn.summary}
-                onChange={(e) => setEditAnn({ ...editAnn, summary: e.target.value })}
-                className="w-full rounded border border-[color:var(--wm-hairline-strong)] bg-[color:var(--wm-canvas)] p-2.5 text-[color:var(--wm-ink)]"
-              />
+              <div className="space-y-1">
+                <label className="block text-[11px] font-medium text-[color:var(--wm-ink-secondary)]">
+                  Title
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={editAnn.title}
+                  onChange={(e) => setEditAnn({ ...editAnn, title: e.target.value })}
+                  placeholder="Official announcement title"
+                  className="h-9 w-full rounded border border-[color:var(--wm-hairline-strong)] bg-[color:var(--wm-canvas)] px-3 text-[color:var(--wm-ink)]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-medium text-[color:var(--wm-ink-secondary)]">
+                    Tag
+                  </label>
+                  <input
+                    type="text"
+                    value={editAnn.badgeText}
+                    onChange={(e) => setEditAnn({ ...editAnn, badgeText: e.target.value })}
+                    placeholder="e.g. NOTICE, NEW"
+                    className="h-9 w-full rounded border border-[color:var(--wm-hairline-strong)] bg-[color:var(--wm-canvas)] px-3 text-[color:var(--wm-ink)]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-medium text-[color:var(--wm-ink-secondary)]">
+                    Date
+                  </label>
+                  <input
+                    type="date"
+                    value={editAnn.publishDate}
+                    onChange={(e) => setEditAnn({ ...editAnn, publishDate: e.target.value })}
+                    className="h-9 w-full rounded border border-[color:var(--wm-hairline-strong)] bg-[color:var(--wm-canvas)] px-3 text-[color:var(--wm-ink)]"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label className="block text-[11px] font-medium text-[color:var(--wm-ink-secondary)]">
+                  Message
+                </label>
+                <textarea
+                  rows={4}
+                  value={editAnn.summary}
+                  onChange={(e) => setEditAnn({ ...editAnn, summary: e.target.value })}
+                  placeholder="Write the announcement details shown to visitors..."
+                  className="w-full rounded border border-[color:var(--wm-hairline-strong)] bg-[color:var(--wm-canvas)] p-2.5 text-[color:var(--wm-ink)]"
+                />
+              </div>
+              <label className="flex items-center gap-2 pt-1 text-[color:var(--wm-ink-secondary)] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={editAnn.published}
+                  onChange={(e) => setEditAnn({ ...editAnn, published: e.target.checked })}
+                  className="rounded border-[color:var(--wm-hairline-strong)]"
+                />
+                <span>Publish immediately (visible when site is closed)</span>
+              </label>
               <div className="flex justify-end gap-2 pt-3 border-t border-[color:var(--wm-hairline)]">
                 <button
                   type="button"
+                  disabled={savingAnn}
                   onClick={() => setEditAnn(null)}
-                  className="h-9 rounded border border-[color:var(--wm-hairline-strong)] px-4 text-[color:var(--wm-ink)] cursor-pointer"
+                  className="h-9 rounded border border-[color:var(--wm-hairline-strong)] px-4 text-[color:var(--wm-ink)] cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="h-9 rounded bg-[color:var(--wm-focal)] px-4 font-semibold text-[#12170c] cursor-pointer"
+                  disabled={savingAnn}
+                  className="h-9 rounded bg-[color:var(--wm-focal)] px-4 font-semibold text-[#12170c] cursor-pointer disabled:opacity-50"
                 >
-                  Save
+                  {savingAnn ? 'Saving…' : 'Save'}
                 </button>
               </div>
             </form>

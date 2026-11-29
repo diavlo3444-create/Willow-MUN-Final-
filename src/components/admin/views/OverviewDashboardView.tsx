@@ -13,6 +13,7 @@ import { fetchScopedApplicationsForActor } from '../../../services/liveBackendSe
 import type { Application, ApplicationStatus } from '../../../types/admin';
 import { computeApplicationStats, scopeApplicationsForActor } from '../../../utils/applicationFilters';
 import { formatDecisionByLabel } from '../../../utils/decisionAttribution';
+import { CloseSiteActionButton } from '../CloseSiteActionButton';
 import { StatusBadge } from '../StatusBadge';
 
 interface OverviewDashboardViewProps {
@@ -24,7 +25,7 @@ export function OverviewDashboardView({
   onFilterApplications,
   onSelectApplication,
 }: OverviewDashboardViewProps) {
-  const { data, currentUser } = useAdminStore();
+  const { data, currentUser, siteClosed } = useAdminStore();
   const [liveApplications, setLiveApplications] = useState<Application[] | null>(null);
   const [liveLoadError, setLiveLoadError] = useState<string | null>(null);
   useEffect(() => {
@@ -171,18 +172,26 @@ export function OverviewDashboardView({
             {today}
           </p>
         </div>
-        <motion.button
-          whileTap={{ scale: 0.97 }}
-          type="button"
-          onClick={() => onFilterApplications('pending')}
-          className="inline-flex min-h-9 items-center gap-2 rounded-md bg-[color:var(--wm-emerald)] px-4 text-xs font-semibold text-[#eef4ef] transition-colors hover:bg-[#357a5b]"
-        >
-          Review queue{' '}
-          <span className="rounded bg-[#06110c]/40 px-1.5 py-0.5 font-mono text-[10px]">
-            {stats.pending}
-          </span>
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </motion.button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {siteClosed && (
+            <span className="rounded border border-rose-400/35 bg-rose-500/15 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-rose-200">
+              Site Closed
+            </span>
+          )}
+          <CloseSiteActionButton />
+          <motion.button
+            whileTap={{ scale: 0.97 }}
+            type="button"
+            onClick={() => onFilterApplications('pending')}
+            className="inline-flex min-h-9 items-center gap-2 rounded-md bg-[color:var(--wm-emerald)] px-4 text-xs font-semibold text-[#eef4ef] transition-colors hover:bg-[#357a5b]"
+          >
+            Review queue{' '}
+            <span className="rounded bg-[#06110c]/40 px-1.5 py-0.5 font-mono text-[10px]">
+              {stats.pending}
+            </span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </motion.button>
+        </div>
       </section>
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">

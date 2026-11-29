@@ -10,7 +10,8 @@ import {
 } from 'lucide-react';
 import { useAdminStore } from '../../context/AdminStoreContext';
 import type { PortalKey } from '../../types/admin';
-import { canManageAccountsOrRoles, getActorRoleDisplayLabel, getNavigationGroups } from '../../utils/adminPermissions';
+import { getActorRoleDisplayLabel, getNavigationGroups } from '../../utils/adminPermissions';
+import { canManageSiteClosure } from '../../utils/siteClosureAnnouncements';
 import { MyQrModal } from './MyQrModal';
 
 interface AdminShellProps {
@@ -150,12 +151,12 @@ export function AdminShell({
           </div>
         </div>
       ))}
-      {portal === 'super_admin' && canManageAccountsOrRoles(currentUser) ? (
+      {(portal === 'super_admin' || portal === 'admin') && canManageSiteClosure(currentUser) ? (
         <div className="mb-5">
           <p className="mb-1.5 px-2.5 text-[9px] font-mono uppercase tracking-[0.2em] text-[color:var(--wm-ink-muted)]">System</p>
           <button
             type="button"
-            onClick={() => navigate('/super-admin/site-closure')}
+            onClick={() => navigate(portal === 'super_admin' ? '/super-admin/site-closure' : '/admin/site-closure')}
             aria-current={activeNavId === 'site-closure' ? 'page' : undefined}
             className={[
               'group relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[12.5px] transition-colors duration-150',

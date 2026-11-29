@@ -30,9 +30,18 @@ import {
   resolveUserPermissions,
 } from '../utils/adminPermissions';
 import type { LiveApplicationRow } from '../services/liveBackendService';
+import {
+  deleteAdminAnnouncement,
+  fetchAdminAnnouncements,
+  fetchPublicSiteClosureAndAnnouncements,
+  SITE_STATUS_CHANGED_EVENT,
+  updateGlobalSiteClosure,
+  upsertAdminAnnouncement,
+} from '../services/siteAnnouncementsService';
 import membersJson from '../data/members.json';
 import { clearAlyaIntroSession } from '../utils/alyaEasterEgg';
 import { cleanDecisionMakerName } from '../utils/decisionAttribution';
+import { canManageSiteClosure } from '../utils/siteClosureAnnouncements';
 import type {
   AdminNotification,
   AdminUser,
@@ -179,8 +188,13 @@ interface AdminStoreContextValue {
   deleteExecutiveBoardMember: (memberId: string) => boolean;
   saveSponsor: (sponsor: SponsorRecord) => boolean;
   deleteSponsor: (sponsorId: string) => boolean;
-  saveAnnouncement: (announcement: AnnouncementRecord) => boolean;
-  deleteAnnouncement: (announcementId: string) => boolean;
+  saveAnnouncement: (announcement: AnnouncementRecord) => Promise<boolean>;
+  deleteAnnouncement: (announcementId: string) => Promise<boolean>;
+  siteClosed: boolean;
+  siteClosureReady: boolean;
+  siteClosureMessage: string;
+  toggleSiteClosed: (nextClosed: boolean, closureMessage?: string) => Promise<boolean>;
+  refreshLiveAnnouncements: () => Promise<void>;
   saveScheduleEvent: (event: ScheduleEventRecord) => boolean;
   deleteScheduleEvent: (eventId: string) => boolean;
   saveConferenceDocument: (doc: ConferenceDocumentRecord) => boolean;
@@ -224,6 +238,10 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
   );
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [siteClosed, setSiteClosed] = useState(false);
+  const [siteClosureReady, setSiteClosureReady] = useState(false);
+  const [siteClosureMessage, setSiteClosureMessage] = useState('');
+  const [liveAnnouncements, setLiveAnnouncements] = useState<AnnouncementRecord[] | null>(null);
   const [testModeHeadUserId, setTestModeHeadUserId] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     try {
@@ -456,8 +474,37 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
       ...conferenceDataService.getSnapshot(),
       users: previous.users,
       departments: previous.departments,
+      announcements: liveAnnouncements ?? previous.announcements,
     }));
+  }, [liveAnnouncements]);
+
+  const syncLiveSiteAndAnnouncements = useCallback(async () => {
+    const statusBundle = await fetchPublicSiteClosureAndAnnouncements();
+    setSiteClosed(statusBundle.isClosed);
+    setSiteClosureMessage(statusBundle.closureMessage);
+    setSiteClosureReady(true);
+
+    const actor = currentUserRef.current;
+    if (canManageSiteClosure(actor)) {
+      const adminRes = await fetchAdminAnnouncements();
+      if (adminRes.ok) {
+        setLiveAnnouncements(adminRes.announcements);
+        return;
+      }
+    }
+    setLiveAnnouncements(statusBundle.announcements);
   }, []);
+
+  useEffect(() => {
+    void syncLiveSiteAndAnnouncements();
+    const onStatusChanged = () => {
+      void syncLiveSiteAndAnnouncements();
+    };
+    window.addEventListener(SITE_STATUS_CHANGED_EVENT, onStatusChanged);
+    return () => {
+      window.removeEventListener(SITE_STATUS_CHANGED_EVENT, onStatusChanged);
+    };
+  }, [syncLiveSiteAndAnnouncements, currentUserId]);
 
   const loadLiveDepartments = useCallback(async (): Promise<Department[]> => {
     const { data: rows, error } = await supabase
@@ -1445,25 +1492,114 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
   );
 
   const saveAnnouncement = useCallback(
-    (announcement: AnnouncementRecord) => {
+    async (announcement: AnnouncementRecord): Promise<boolean> => {
       if (!currentUser) return false;
-      return handleResult(
-        conferenceDataService.saveAnnouncement(currentUser, announcement),
-        'Announcement saved',
-      );
+      if (!canManageSiteClosure(currentUser) && !hasPermission(currentUser, 'website.edit')) {
+        pushToast({
+          tone: 'error',
+          title: 'Permission denied',
+          description: 'You are not authorized to manage conference announcements.',
+        });
+        return false;
+      }
+
+      const res = await upsertAdminAnnouncement(announcement, currentUser.id);
+      if (!res.ok || !res.announcement) {
+        pushToast({
+          tone: 'error',
+          title: 'Failed to save announcement',
+          description: res.error ?? 'Could not sync announcement to Supabase.',
+        });
+        return false;
+      }
+
+      const saved = res.announcement;
+      setLiveAnnouncements((prev) => {
+        const list = prev ?? [];
+        const exists = list.some((item) => item.id === saved.id);
+        const next = exists ? list.map((item) => (item.id === saved.id ? saved : item)) : [saved, ...list];
+        return [...next].sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+      });
+      pushToast({
+        tone: 'success',
+        title: saved.published ? 'Announcement published' : 'Announcement saved as draft',
+        description: saved.title,
+      });
+      return true;
     },
-    [currentUser, handleResult],
+    [currentUser, pushToast],
   );
 
   const deleteAnnouncement = useCallback(
-    (announcementId: string) => {
+    async (announcementId: string): Promise<boolean> => {
       if (!currentUser) return false;
-      return handleResult(
-        conferenceDataService.deleteAnnouncement(currentUser, announcementId),
-        'Announcement deleted',
-      );
+      if (!canManageSiteClosure(currentUser) && !hasPermission(currentUser, 'website.edit')) {
+        pushToast({
+          tone: 'error',
+          title: 'Permission denied',
+          description: 'You are not authorized to delete conference announcements.',
+        });
+        return false;
+      }
+
+      const res = await deleteAdminAnnouncement(announcementId);
+      if (!res.ok) {
+        pushToast({
+          tone: 'error',
+          title: 'Failed to delete announcement',
+          description: res.error ?? 'Could not remove announcement from Supabase.',
+        });
+        return false;
+      }
+
+      setLiveAnnouncements((prev) => (prev ? prev.filter((item) => item.id !== announcementId) : []));
+      pushToast({ tone: 'success', title: 'Announcement deleted' });
+      return true;
     },
-    [currentUser, handleResult],
+    [currentUser, pushToast],
+  );
+
+  const toggleSiteClosed = useCallback(
+    async (nextClosed: boolean, closureMessage?: string): Promise<boolean> => {
+      if (!currentUser) return false;
+      if (!canManageSiteClosure(currentUser)) {
+        pushToast({
+          tone: 'error',
+          title: 'Permission denied',
+          description: 'Only Administrators and Super Administrators can close or reopen the site.',
+        });
+        return false;
+      }
+
+      const res = await updateGlobalSiteClosure({
+        isClosed: nextClosed,
+        actorUserId: currentUser.id,
+        closureMessage: closureMessage !== undefined ? closureMessage : siteClosureMessage,
+      });
+
+      if (!res.ok) {
+        pushToast({
+          tone: 'error',
+          title: nextClosed ? 'Could not close site' : 'Could not reopen site',
+          description: res.error ?? 'Supabase rejected the site status update.',
+        });
+        return false;
+      }
+
+      const resolvedClosed = Boolean(res.isClosed);
+      setSiteClosed(resolvedClosed);
+      if (closureMessage !== undefined) setSiteClosureMessage(closureMessage);
+      setSiteClosureReady(true);
+      pushToast({
+        tone: 'success',
+        title: resolvedClosed ? 'Site Closed' : 'Site Reopened',
+        description: resolvedClosed
+          ? 'Visitors now see a full-screen notice displaying only your published announcements.'
+          : 'The full public Willow MUN website is now live for all visitors.',
+      });
+      return true;
+    },
+    [currentUser, pushToast, siteClosureMessage],
   );
 
   const saveScheduleEvent = useCallback(
@@ -1680,8 +1816,16 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
     return data.notifications;
   }, [currentUser, testModeHeadUser, data.notifications]);
 
+  const effectiveData = useMemo<ConferenceDataSnapshot>(
+    () => ({
+      ...data,
+      announcements: liveAnnouncements ?? data.announcements,
+    }),
+    [data, liveAnnouncements],
+  );
+
   const value: AdminStoreContextValue = {
-    data,
+    data: effectiveData,
     currentUser,
     authReady,
     testModeHeadUser,
@@ -1742,6 +1886,11 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
     deleteSponsor,
     saveAnnouncement,
     deleteAnnouncement,
+    siteClosed,
+    siteClosureReady,
+    siteClosureMessage,
+    toggleSiteClosed,
+    refreshLiveAnnouncements: syncLiveSiteAndAnnouncements,
     saveScheduleEvent,
     deleteScheduleEvent,
     saveConferenceDocument,

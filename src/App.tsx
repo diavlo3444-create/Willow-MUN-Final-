@@ -1,4 +1,4 @@
-import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useEffect, useLayoutEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { MotionConfig } from 'motion/react';
 import { AboutSection } from './components/AboutSection';
 import { AnnouncementBar } from './components/AnnouncementBar';
@@ -14,12 +14,8 @@ import { Navbar } from './components/Navbar';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { UpdatesSection } from './components/UpdatesSection';
 import { WillowBackground } from './components/WillowBackground';
-import {
-  WillowIntroEmblem,
-  type WillowIntroEmblemHandle,
-} from './components/WillowIntroEmblem';
 import { PortalAuthView } from './components/admin/PortalAuthView';
-import { MaintenanceScreen, useSiteClosure } from './components/admin/SiteClosure';
+import { ClosedSiteAnnouncementsScreen, useSiteClosure } from './components/admin/SiteClosure';
 import { ExecutiveBoardSignupView } from './components/admin/ExecutiveBoardSignupView';
 import { HrApplicantSignupView } from './components/admin/HrApplicantSignupView';
 import { HeadPasswordSetupView } from './components/admin/HeadPasswordSetupView';
@@ -37,6 +33,7 @@ import { canAccessPortal, getPortalHomeRouteForUser } from './utils/adminPermiss
 import { markAlyaIntroSeenInSession, shouldShowAlyaLoginEasterEgg } from './utils/alyaEasterEgg';
 import type { PortalKey } from './types/admin';
 import { getLegalRouteKind, isAdminRoute, normalizePathname, usePathname } from './utils/router';
+import { shouldAllowAdminAccessDuringClosure } from './utils/siteClosureAnnouncements';
 
 class AppErrorBoundary extends Component<
   { children: ReactNode; resetKey: string; onNavigate: (path: string) => void },
@@ -100,14 +97,6 @@ class AppErrorBoundary extends Component<
 
 function PublicWebsite() {
   const [showAnnouncement, setShowAnnouncement] = useState(true);
-  // Always show the opening animation on a fresh public-site entry.
-  const [introPlaying, setIntroPlaying] = useState(true);
-
-  const introEmblemRef = useRef<WillowIntroEmblemHandle | null>(null);
-
-  const handleReplayIntro = useCallback(() => {
-    introEmblemRef.current?.replay();
-  }, []);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -118,22 +107,15 @@ function PublicWebsite() {
         {/* Fixed full-screen looping video background */}
         <WillowBackground />
 
-        {/* Opening emblem intro that fades out cleanly to reveal the hero and looping video background */}
-        <WillowIntroEmblem
-          ref={introEmblemRef}
-          introPlaying={introPlaying}
-          onIntroStateChange={setIntroPlaying}
-        />
-
         {/* Fixed top navigation (.chrome) */}
         <Navbar />
 
         {/* Main single-page editorial flow */}
         <main className="relative z-[1] bg-transparent">
-          <Hero cursorEffectsActive={!introPlaying} />
-          <MarqueeStrip paused={introPlaying} />
+          <Hero cursorEffectsActive />
+          <MarqueeStrip paused={false} />
 
-          <AboutSection introPlaying={introPlaying} />
+          <AboutSection introPlaying={false} />
           <CommitteesSection />
           <ExecutiveBoardSection />
           <UpdatesSection />
@@ -141,9 +123,9 @@ function PublicWebsite() {
           <ApplySection />
         </main>
 
-        <Footer onReplayIntro={handleReplayIntro} />
+        <Footer />
 
-        <MascotDog introPlaying={introPlaying} />
+        <MascotDog introPlaying={false} />
 
         <AnnouncementBar
           visible={showAnnouncement}
@@ -157,7 +139,7 @@ function PublicWebsite() {
 function AdminRouter({ pathname, navigate }: { pathname: string; navigate: (path: string) => void }) {
   const { currentUser, testModeHeadUser, testModeSessionVersion, authReady, data, signOut } = useAdminStore();
   const [alyaIntroDismissedKey, setAlyaIntroDismissedKey] = useState<string | null>(null);
-  const { closure, ready: closureReady } = useSiteClosure();
+  const { closure, announcements, ready: closureReady } = useSiteClosure();
   const isLegacyEbRoute = pathname === '/eb' || pathname.startsWith('/eb/');
   const requestedPortal: PortalKey | null =
     pathname === '/super-admin' || pathname.startsWith('/super-admin/') ? 'super_admin' :
@@ -227,8 +209,22 @@ function AdminRouter({ pathname, navigate }: { pathname: string; navigate: (path
     );
   }
 
-  // Keep Admin login reachable during closure so the Super Admin can authenticate and reopen the site.
-  if (closure.is_closed && currentUser?.role !== 'super_admin' && loginPortal !== 'admin') return <MaintenanceScreen message={closure.closure_message} />;
+  // Keep Admin & Super Admin portals and login reachable during closure so admins can post announcements and reopen the site.
+  if (
+    !shouldAllowAdminAccessDuringClosure({
+      isClosed: closure.is_closed,
+      currentUser,
+      loginPortal,
+      pathname,
+    })
+  ) {
+    return (
+      <ClosedSiteAnnouncementsScreen
+        announcements={announcements}
+        message={closure.closure_message}
+      />
+    );
+  }
   if (requestedPortal && !currentUser) {
     const portalForLogin: PortalKey = requestedPortal === 'department_head' ? 'department_head' : requestedPortal;
     return <PortalAuthView portal={portalForLogin} onNavigate={navigate} />;
@@ -313,7 +309,7 @@ function AdminRouter({ pathname, navigate }: { pathname: string; navigate: (path
       ) : isEbSignup ? (
         <ExecutiveBoardSignupView onNavigate={navigate} />
       ) : (
-        <PortalAuthView portal={loginPortal} onNavigate={navigate} superAdminOnly={closure.is_closed && loginPortal === 'admin'} />
+        <PortalAuthView portal={loginPortal} onNavigate={navigate} />
       )}
       <ToastViewport />
     </PortalErrorBoundary>
@@ -321,13 +317,31 @@ function AdminRouter({ pathname, navigate }: { pathname: string; navigate: (path
 }
 
 function PublicClosureWrapper() {
-  // Willow's public website is intentionally shut down. Render the shutdown
-  // notice directly, without waiting for Supabase or mounting the homepage.
-  return (
-    <MaintenanceScreen
-      message="Willow MUN is temporarily unavailable. Please check back later."
-    />
-  );
+  const { closure, announcements, ready } = useSiteClosure();
+
+  if (!ready) {
+    return (
+      <div className="min-h-[100dvh] grid place-items-center bg-[#101408] text-[#ede6ca]">
+        <div className="text-center">
+          <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-[#ede6ca]/25 border-t-[#ede6ca]" />
+          <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-[#a9b47e]">
+            Willow MUN
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (closure.is_closed) {
+    return (
+      <ClosedSiteAnnouncementsScreen
+        announcements={announcements}
+        message={closure.closure_message}
+      />
+    );
+  }
+
+  return <PublicWebsite />;
 }
 
 export default function App() {
@@ -338,9 +352,7 @@ export default function App() {
 
   useLayoutEffect(() => {
     document.body.style.overflow = '';
-    if (inAdminPortal || legalPage !== null) {
-      document.body.classList.remove('intro-on', 'intro-transitioning');
-    }
+    document.body.classList.remove('intro-on', 'intro-transitioning');
   }, [inAdminPortal, legalPage, pathname]);
 
   return (

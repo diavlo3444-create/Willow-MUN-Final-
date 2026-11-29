@@ -13,6 +13,7 @@ import {
 } from '../../../utils/adminPermissions';
 import { AdminShell } from '../AdminShell';
 import { SiteClosureControl } from './SiteClosureControl';
+import { canManageSiteClosure } from '../../../utils/siteClosureAnnouncements';
 import { PortalAuthView } from '../PortalAuthView';
 import { AccountManagementView } from '../views/AccountManagementView';
 import { HeadAccountsView } from '../views/HeadAccountsView';
@@ -305,7 +306,6 @@ export function ExecutivePortal({ portal, pathname, onNavigate }: ExecutivePorta
 
   const isSuperOnlyRoute =
     section === 'account-management' ||
-    section === 'site-closure' ||
     section === 'admins' ||
     section === 'testing' ||
     section === 'eb-accounts' ||
@@ -314,6 +314,7 @@ export function ExecutivePortal({ portal, pathname, onNavigate }: ExecutivePorta
   const attemptedForbiddenSuperRoute = authorizedForPortal && !isSuperAdmin && isSuperOnlyRoute;
   const westPortalSections = new Set([
     'dashboard',
+    'site-closure',
     'applications',
     'pending-applications',
     'accepted-applicants',
@@ -460,7 +461,7 @@ export function ExecutivePortal({ portal, pathname, onNavigate }: ExecutivePorta
           'This governance area is strictly restricted to Super Admin accounts. This navigation attempt has been recorded in the security audit log.',
         )
       ) : section === 'site-closure' ? (
-        isSuperAdmin ? <SiteClosureControl /> : renderDenied('Global Site Closure is restricted to Super Admin accounts.')
+        canManageSiteClosure(currentUser) ? <SiteClosureControl /> : renderDenied('Global Site Closure is restricted to Admin and Super Admin accounts.')
       ) : section === 'dashboard' ? (
         <OverviewDashboardView
           onFilterApplications={navigateFilteredApps}

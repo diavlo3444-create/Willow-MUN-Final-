@@ -2,6 +2,8 @@ import { type MouseEvent } from 'react';
 import { ArrowDownRight } from 'lucide-react';
 import { CONFERENCE_DATA } from '../data/conference';
 import { usePublishedWebsite } from '../utils/usePublishedWebsite';
+import { useSiteClosure } from './admin/SiteClosure';
+import { formatAnnouncementDate } from '../utils/siteClosureAnnouncements';
 import { ParallaxFrame, RevealItem } from './MotionPrimitives';
 import { RevealSection, SectionHeading } from './RevealSection';
 import { TbaText } from './TbaText';
@@ -9,11 +11,33 @@ import { TbaText } from './TbaText';
 /**
  * Section 04: Conference Information & Official Dispatches
  * Combines practical conference logistics (dates, venue, registration timelines)
- * on the left with numbered Secretariat dispatches on the right.
+ * on the left with numbered Secretariat dispatches / live Admin announcements on the right.
  */
 export function UpdatesSection() {
   const { settings } = usePublishedWebsite();
+  const { announcements } = useSiteClosure();
   const hasCustomVenue = settings.venueText !== 'TBA';
+
+  const displayEntries =
+    announcements.length > 0
+      ? announcements.map((ann, idx) => ({
+          id: ann.id,
+          label: `Announcement 0${idx + 1}`,
+          badge: ann.badgeText || formatAnnouncementDate(ann.publishDate) || 'LIVE',
+          dateLabel: formatAnnouncementDate(ann.publishDate),
+          title: ann.title,
+          summary: ann.summary,
+          isLive: true,
+        }))
+      : CONFERENCE_DATA.updates.entries.map((entry, idx) => ({
+          id: entry.id,
+          label: `Bulletin 0${idx + 1}`,
+          badge: entry.badge,
+          dateLabel: '',
+          title: entry.title,
+          summary: entry.summary,
+          isLive: false,
+        }));
 
   const handleJump = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
     const target = document.querySelector(href);
@@ -84,24 +108,30 @@ export function UpdatesSection() {
 
         {/* Right: Editorial Release Bulletin Board */}
         <div className="lg:col-span-7 divide-y divide-[#ede6ca]/16 border-t border-[#ede6ca]/24">
-          {CONFERENCE_DATA.updates.entries.map((entry, idx) => (
+          {displayEntries.map((entry, idx) => (
             <RevealItem key={entry.id} staggerIndex={idx + 1}>
               <article className="py-6 sm:py-7 grid grid-cols-1 sm:grid-cols-12 gap-4 sm:gap-6 items-start transition-colors duration-200 hover:bg-[#ede6ca]/[0.02]">
                 <div className="sm:col-span-4 flex sm:flex-col items-baseline sm:items-start justify-between gap-2">
                   <span className="font-mono text-xs text-[#a9b47e] tabular-nums">
-                    Bulletin 0{idx + 1}
+                    {entry.label}
                   </span>
-                  <span className="text-xs text-[#cfc8aa]/80">
-                    Target Date{' '}
-                    <TbaText text={entry.badge} className="text-base ml-1" />
-                  </span>
+                  {entry.isLive ? (
+                    <span className="font-mono text-xs text-[#cfc8aa]/80">
+                      [{entry.badge}]{entry.dateLabel ? ` · ${entry.dateLabel}` : ''}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-[#cfc8aa]/80">
+                      Target Date{' '}
+                      <TbaText text={entry.badge} className="text-base ml-1" />
+                    </span>
+                  )}
                 </div>
 
                 <div className="sm:col-span-8 space-y-2">
                   <h3 className="font-serif text-2xl sm:text-[28px] font-medium leading-snug text-[#ede6ca]">
                     {entry.title}
                   </h3>
-                  <p className="text-sm sm:text-[15px] leading-[1.72] text-[#cfc8aa]">
+                  <p className="whitespace-pre-wrap text-sm sm:text-[15px] leading-[1.72] text-[#cfc8aa]">
                     {entry.summary}
                   </p>
                 </div>
