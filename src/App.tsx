@@ -321,22 +321,13 @@ function AdminRouter({ pathname, navigate }: { pathname: string; navigate: (path
 }
 
 function PublicClosureWrapper() {
-  const { closure, ready } = useSiteClosure();
-
-  // Do not mount the public homepage until the closure status is known.
-  // This prevents the green homepage/intro from flashing before the shutdown screen.
-  if (!ready || closure.is_closed) {
-    return (
-      <MaintenanceScreen
-        message={
-          closure.closure_message ||
-          'Willow MUN is temporarily unavailable. Please check back later.'
-        }
-      />
-    );
-  }
-
-  return <PublicWebsite />;
+  // Willow's public website is intentionally shut down. Render the shutdown
+  // notice directly, without waiting for Supabase or mounting the homepage.
+  return (
+    <MaintenanceScreen
+      message="Willow MUN is temporarily unavailable. Please check back later."
+    />
+  );
 }
 
 export default function App() {
