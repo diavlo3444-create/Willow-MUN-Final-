@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { AnnouncementRecord } from '../types/admin';
 import {
+  PERMANENT_SITE_CLOSURE_MESSAGE,
   canManageSiteClosure,
   formatAnnouncementDate,
   getPublishedAnnouncementsForClosedSite,
@@ -196,4 +197,22 @@ test('ClosedSiteAnnouncementsScreen renders clean fallback notice when closed wi
   const html = renderToStaticMarkup(<ClosedSiteAnnouncementsScreen announcements={[]} />);
   assert.ok(html.includes('The site is currently closed'));
   assert.ok(html.includes('Staff Portal'));
+});
+
+test('ClosedSiteAnnouncementsScreen renders independent Riyadh MUN WhatsApp paragraph under the closure notice', () => {
+  const html = renderToStaticMarkup(
+    <ClosedSiteAnnouncementsScreen
+      announcements={[]}
+      message={PERMANENT_SITE_CLOSURE_MESSAGE}
+      showIndependentContact
+    />,
+  );
+  assert.ok(html.includes('If you are interested in other Model UN opportunities in Riyadh, you are warmly welcome to reach out on WhatsApp at '));
+  assert.ok(html.includes('href="https://wa.me/966558792598"'));
+  assert.ok(html.includes('target="_blank"'));
+  assert.ok(html.includes('rel="noopener noreferrer"'));
+  assert.ok(html.includes('hover:underline'));
+  assert.ok(html.includes('+966 55 879 2598'));
+  assert.ok(html.includes('This contact is independent of this website.'));
+  assert.ok(html.indexOf('We apologize for any inconvenience') < html.indexOf('https://wa.me/966558792598'));
 });

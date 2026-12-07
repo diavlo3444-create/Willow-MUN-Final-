@@ -106,6 +106,12 @@ export function shouldAllowAdminAccessDuringClosure({
   return clean === '/portal' || clean === '/admin-login' || clean === '/super-admin-login';
 }
 
+export const PERMANENT_SITE_CLOSURE_MESSAGE = `This website has been closed due to threats of legal action, pressure placed on the IT team to do things they were not comfortable with, and the involvement of a lawyer.
+
+The decision was made to avoid further problems and protect the IT team from any additional pressure.
+
+We apologize for any inconvenience and appreciate your understanding.`;
+
 export function formatAnnouncementDate(dateValue?: string | null): string {
   const raw = String(dateValue || '').trim();
   if (!raw) return '';

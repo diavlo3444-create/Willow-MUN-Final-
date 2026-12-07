@@ -65,6 +65,7 @@ export function useSiteClosure() {
 interface ClosedSiteAnnouncementsScreenProps {
   announcements?: AnnouncementRecord[];
   message?: string;
+  showIndependentContact?: boolean;
 }
 
 /**
@@ -74,6 +75,7 @@ interface ClosedSiteAnnouncementsScreenProps {
 export function ClosedSiteAnnouncementsScreen({
   announcements = [],
   message = '',
+  showIndependentContact = false,
 }: ClosedSiteAnnouncementsScreenProps) {
   const publishedAnnouncements = getPublishedAnnouncementsForClosedSite(announcements);
 
@@ -173,11 +175,33 @@ export function ClosedSiteAnnouncementsScreen({
               <h2 className="mt-3 font-serif text-2xl sm:text-3xl font-medium text-[#ede6ca]">
                 The site is currently closed
               </h2>
-              <p className="mt-4 max-w-[60ch] whitespace-pre-wrap text-sm sm:text-[15px] leading-[1.78] text-[#cfc8aa]">
-                {message.trim() ||
-                  'Official announcements posted by the Willow MUN Administration will appear here.'}
-              </p>
+              <div className="mt-4 max-w-[60ch] space-y-4 text-sm sm:text-[15px] leading-[1.78] text-[#cfc8aa]">
+                {(message.trim() ||
+                  'Official announcements posted by the Willow MUN Administration will appear here.'
+                )
+                  .split(/\n{2,}/)
+                  .map((paragraph, idx) => (
+                    <p key={idx} className="whitespace-pre-wrap">
+                      {paragraph}
+                    </p>
+                  ))}
+              </div>
             </section>
+          )}
+
+          {showIndependentContact && (
+            <p className="mt-6 border border-[#ede6ca]/16 bg-[#161b0c]/75 px-8 py-5 sm:px-10 text-sm sm:text-[15px] leading-[1.78] text-[#cfc8aa]">
+              If you are interested in other Model UN opportunities in Riyadh, you are warmly welcome to reach out on WhatsApp at{' '}
+              <a
+                href="https://wa.me/966558792598"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono text-[#a9b47e] underline-offset-4 hover:text-[#ede6ca] hover:underline transition-colors whitespace-nowrap"
+              >
+                +966 55 879 2598
+              </a>
+              . This contact is independent of this website.
+            </p>
           )}
         </div>
       </main>

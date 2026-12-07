@@ -33,7 +33,10 @@ import { canAccessPortal, getPortalHomeRouteForUser } from './utils/adminPermiss
 import { markAlyaIntroSeenInSession, shouldShowAlyaLoginEasterEgg } from './utils/alyaEasterEgg';
 import type { PortalKey } from './types/admin';
 import { getLegalRouteKind, isAdminRoute, normalizePathname, usePathname } from './utils/router';
-import { shouldAllowAdminAccessDuringClosure } from './utils/siteClosureAnnouncements';
+import {
+  PERMANENT_SITE_CLOSURE_MESSAGE,
+  shouldAllowAdminAccessDuringClosure,
+} from './utils/siteClosureAnnouncements';
 
 class AppErrorBoundary extends Component<
   { children: ReactNode; resetKey: string; onNavigate: (path: string) => void },
@@ -316,16 +319,16 @@ function AdminRouter({ pathname, navigate }: { pathname: string; navigate: (path
   );
 }
 
-const PERMANENT_SITE_CLOSURE_MESSAGE = `This website has been closed due to threats of legal action, pressure placed on the IT team to do things they were not comfortable with, and the involvement of a lawyer.
-
-The decision was made to avoid further problems and protect the IT team from any additional pressure.
-
-We apologize for any inconvenience and appreciate your understanding.`;
-
 function PublicClosureWrapper() {
   // Intentionally static: the public shutdown notice must never depend on Supabase.
   // Admin routes are handled separately by AdminRouter and remain accessible.
-  return <ClosedSiteAnnouncementsScreen announcements={[]} message={PERMANENT_SITE_CLOSURE_MESSAGE} />;
+  return (
+    <ClosedSiteAnnouncementsScreen
+      announcements={[]}
+      message={PERMANENT_SITE_CLOSURE_MESSAGE}
+      showIndependentContact
+    />
+  );
 }
 
 export default function App() {
